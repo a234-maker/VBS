@@ -1,0 +1,2281 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>南崁高中專科教室借用系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            apple: {
+              bg: '#F5F5F7',
+              card: '#FFFFFF',
+              blue: '#0071E3',
+              blueHover: '#0077ED',
+              text: '#1D1D1F',
+              muted: '#6E6E73',
+              border: '#D2D2D7',
+              danger: '#FF3B30',
+              success: '#34C759',
+              warning: '#FF9500',
+            }
+          },
+          boxShadow: {
+            'apple-sm': '0 2px 8px rgba(0, 0, 0, 0.04)',
+            'apple-md': '0 8px 24px rgba(0, 0, 0, 0.06)',
+            'apple-lg': '0 20px 48px rgba(0, 0, 0, 0.12)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 蘋果風格玻璃擬態與平滑滾動 */
+    body {
+      background-color: #F5F5F7;
+      color: #1D1D1F;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+    }
+
+    /* 自訂捲軸，符合查詢視窗項次多時出現拉霸的需求 */
+    .apple-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .apple-scroll::-webkit-scrollbar-track {
+      background: #F5F5F7;
+      border-radius: 9999px;
+    }
+    .apple-scroll::-webkit-scrollbar-thumb {
+      background: #C7C7CC;
+      border-radius: 9999px;
+    }
+    .apple-scroll::-webkit-scrollbar-thumb:hover {
+      background: #AEAEB2;
+    }
+
+    /* 節次格點動畫 */
+    .slot-cell {
+      transition: all 0.16s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-apple-blue/15 selection:text-apple-blue">
+
+  <!-- 頂部蘋果風格導覽列 -->
+  <header class="glass-nav sticky top-0 z-30 border-b border-apple-border/70">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-apple-blue text-white flex items-center justify-center shadow-apple-sm shrink-0">
+          <!-- 房屋 SVG 圖示 -->
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />
+          </svg>
+        </div>
+        <span class="font-semibold text-sm sm:text-base tracking-tight truncate">南崁高中專科教室借用系統</span>
+        <span id="roleBadge" class="hidden px-2.5 py-0.5 text-xs font-medium rounded-full bg-apple-blue/10 text-apple-blue shrink-0"></span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- 資料庫連線狀態指示（登入畫面隱藏，避免需手動點選設定；登入後可檢視同步狀態） -->
+        <div
+          id="dbStatusBadge"
+          class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-apple-border/80 shadow-apple-sm"
+          title="Google 雲端試算表連線狀態"
+        >
+          <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-apple-blue"></span>
+          <span id="dbStatusText" class="hidden sm:inline text-apple-text">雲端試算表已連線</span>
+        </div>
+
+        <!-- 登入狀態下顯示目前使用者與登出按鈕 -->
+        <div id="headerUserArea" class="hidden items-center gap-2">
+          <span id="headerUserName" class="text-xs sm:text-sm text-apple-muted font-medium hidden md:inline"></span>
+          <button
+            type="button"
+            onclick="logout()"
+            class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-gray-200/80 hover:bg-gray-300/80 text-apple-text active:scale-[0.98] transition"
+          >
+            登出 / 離開
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容容器 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== 1. 登入畫面 ==================== -->
+    <section id="loginView" class="min-h-[calc(100vh-8rem)] flex items-center justify-center">
+      <div class="w-full max-w-md bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg p-6 sm:p-8 space-y-6">
+        <!-- 系統標題與即時時間 -->
+        <div class="text-center space-y-2">
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-apple-blue to-blue-500 text-white shadow-apple-md mb-1">
+            <!-- 房屋 SVG 圖示 -->
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />
+            </svg>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-apple-text">南崁高中專科教室借用系統</h1>
+          <p id="liveClock" class="text-sm font-medium text-apple-muted tabular-nums">時間：載入中...</p>
+        </div>
+
+        <!-- 登入表單（雲端試算表連線已寫入程式，無需手動點選設定） -->
+        <form id="loginForm" onsubmit="handleLoginSubmit(event, 'user')" class="space-y-4">
+          <div>
+            <label for="loginAccount" class="block text-sm font-medium text-apple-text mb-1.5">
+              帳號 / 教師姓名
+            </label>
+            <input
+              id="loginAccount"
+              type="text"
+              autocomplete="username"
+              placeholder="範例：王小明"
+              class="w-full px-4 py-3 rounded-2xl bg-apple-bg/70 border border-apple-border focus:bg-white focus:border-apple-blue focus:ring-4 focus:ring-apple-blue/15 outline-none transition text-sm sm:text-base"
+            />
+            <p class="mt-1.5 text-xs text-apple-muted">
+              
+            </p>
+          </div>
+
+          <div>
+            <label for="loginPassword" class="block text-sm font-medium text-apple-text mb-1.5">
+              密碼
+            </label>
+            <input
+              id="loginPassword"
+              type="password"
+              autocomplete="current-password"
+              placeholder="請輸入密碼，範例：t2021"
+              class="w-full px-4 py-3 rounded-2xl bg-apple-bg/70 border border-apple-border focus:bg-white focus:border-apple-blue focus:ring-4 focus:ring-apple-blue/15 outline-none transition text-sm sm:text-base"
+            />
+          </div>
+
+          <!-- 登入按鈕 -->
+          <button
+            type="submit"
+            class="w-full py-3 px-4 rounded-2xl bg-apple-blue hover:bg-apple-blueHover text-white font-semibold text-sm sm:text-base shadow-apple-sm active:scale-[0.99] transition"
+          >
+            登入
+          </button>
+        </form>
+
+        <!-- 底部輔助區：僅保留管理員登入 -->
+        <div class="pt-4 border-t border-apple-border/60 flex items-center justify-center">
+          <button
+            type="button"
+            onclick="triggerAdminLogin()"
+            class="w-full px-4 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200/80 text-apple-text font-medium text-xs sm:text-sm active:scale-[0.98] transition"
+          >
+            管理員登入
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 借用登記主畫面（使用者前台 / 管理者後端） ==================== -->
+    <section id="bookingView" class="hidden space-y-6">
+
+      <!-- 頂部資訊與週次選擇卡片 -->
+      <div class="bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-sm p-4 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="bookingHeading" class="text-xl sm:text-2xl font-bold tracking-tight text-apple-text">
+                物理實驗室借用登記表
+              </h2>
+              <span id="currentVenueChip" class="px-3 py-1 rounded-full text-xs font-semibold bg-apple-blue/10 text-apple-blue">
+                目前場地：物理實驗室
+              </span>
+              <span id="currentTeacherChip" class="px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-apple-text"></span>
+            </div>
+            <p id="bookingSubheading" class="text-xs sm:text-sm text-apple-muted mt-1">
+              選擇年份、月份與第幾週後自動帶出日期，點選節次後按「確定登記」送出。
+            </p>
+          </div>
+        </div>
+
+        <!-- 1. 場地選擇欄位（位於「批次選項」上方） -->
+        <div id="venueSelectionSection" class="mt-4 pt-4 border-t border-apple-border/60 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex-1 max-w-md">
+              <label for="selectVenue" class="block text-xs font-semibold text-apple-text mb-1">
+                選擇借用場地（共 14 個專科教室）
+              </label>
+              <select
+                id="selectVenue"
+                onchange="onVenueChange(this.value)"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-apple-bg/80 border border-apple-border focus:bg-white focus:border-apple-blue outline-none text-sm font-semibold text-apple-text transition"
+              ></select>
+            </div>
+            <div class="text-xs sm:text-sm text-apple-muted sm:text-right">
+              <span>目前檢視場地：</span>
+              <strong id="activeVenueLabel" class="text-apple-blue">物理實驗室</strong>
+            </div>
+          </div>
+
+          <!-- 14 個場地快速切換按鈕（可橫向捲動或自動換行，手機與桌機皆好點選） -->
+          <div id="venueQuickButtons" class="flex flex-wrap gap-1.5" role="group" aria-label="14 個專科教室快速選擇"></div>
+        </div>
+
+        <!-- 2. 批次選項（位於場地選擇下方、年份/月份/第幾週/日期區間上方） -->
+        <div id="batchOptionSection" class="mt-4 pt-4 border-t border-apple-border/60 flex items-center justify-between gap-3 bg-apple-bg/80 px-4 py-2.5 rounded-2xl border border-apple-border/60">
+          <span class="text-xs sm:text-sm font-medium text-apple-text">批次借用</span>
+          <button
+            id="batchToggleBtn"
+            type="button"
+            role="switch"
+            aria-checked="false"
+            onclick="toggleBatchMode()"
+            class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-gray-300 transition-colors duration-200 ease-in-out focus:outline-none"
+          >
+            <span
+              id="batchToggleThumb"
+              class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0"
+            ></span>
+          </button>
+        </div>
+
+        <!-- 管理員週末鎖定控制列（僅管理者登入時顯示，可鎖定/解鎖目前選定場地的星期六、星期日並同步至使用者介面） -->
+        <div id="adminWeekendLockBar" class="hidden mt-4 pt-4 border-t border-apple-border/60 flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50/70 px-4 py-3 rounded-2xl border border-amber-200/80">
+          <div class="text-xs sm:text-sm">
+            <span class="font-semibold text-amber-950">週末時段鎖定控制（<span id="lockVenueNameSpan">物理實驗室</span>）：</span>
+            <span class="text-amber-800">管理員鎖定此場地後將立即同步更新至一般使用者介面，禁止借用（不影響其他場地）。</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-medium text-apple-text bg-white px-3 py-1.5 rounded-xl border border-apple-border/70">
+              <input
+                id="lockSundayCheckbox"
+                type="checkbox"
+                onchange="toggleWeekendLock('sunday', this.checked)"
+                class="w-4 h-4 rounded accent-apple-blue cursor-pointer"
+              />
+              <span>鎖定星期日</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-medium text-apple-text bg-white px-3 py-1.5 rounded-xl border border-apple-border/70">
+              <input
+                id="lockSaturdayCheckbox"
+                type="checkbox"
+                onchange="toggleWeekendLock('saturday', this.checked)"
+                class="w-4 h-4 rounded accent-apple-blue cursor-pointer"
+              />
+              <span>鎖定星期六</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 3~6. 年份選擇 / 月份選擇 / 第幾週選擇 / 日期區間顯示 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-5 pt-5 border-t border-apple-border/60">
+          <div>
+            <label for="selectYear" class="block text-xs font-medium text-apple-muted mb-1">年份</label>
+            <select
+              id="selectYear"
+              onchange="onPeriodChange()"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-apple-bg/70 border border-apple-border focus:bg-white focus:border-apple-blue outline-none text-sm font-medium transition"
+            ></select>
+          </div>
+
+          <div>
+            <label for="selectMonth" class="block text-xs font-medium text-apple-muted mb-1">月份</label>
+            <select
+              id="selectMonth"
+              onchange="onPeriodChange()"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-apple-bg/70 border border-apple-border focus:bg-white focus:border-apple-blue outline-none text-sm font-medium transition"
+            ></select>
+          </div>
+
+          <div>
+            <label for="selectWeek" class="block text-xs font-medium text-apple-muted mb-1">第幾週</label>
+            <select
+              id="selectWeek"
+              onchange="onPeriodChange()"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-apple-bg/70 border border-apple-border focus:bg-white focus:border-apple-blue outline-none text-sm font-medium transition"
+            >
+              <option value="1">第一週</option>
+              <option value="2">第二週</option>
+              <option value="3">第三週</option>
+              <option value="4">第四週</option>
+              <option value="5">第五週</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-apple-muted mb-1">帶出日期區間</label>
+            <div
+              id="dateRangeDisplay"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-apple-blue/10 border border-apple-blue/20 text-apple-blue font-semibold text-sm flex items-center justify-between"
+            >
+              <span id="dateRangeText">--/-- - --/--</span>
+              <span class="text-xs font-normal opacity-80">週日至週六</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 已選節次提示列 -->
+        <div id="selectedSlotsBar" class="mt-4 hidden flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-apple-blue/5 border border-apple-blue/25">
+          <div class="text-xs sm:text-sm text-apple-text">
+            <span class="font-semibold text-apple-blue">已選取節次：</span>
+            <span id="selectedSlotsSummary" class="font-medium">無</span>
+          </div>
+          <button
+            type="button"
+            onclick="clearSelectedSlots()"
+            class="text-xs font-medium text-apple-muted hover:text-apple-danger self-start sm:self-auto transition"
+          >
+            清除選取
+          </button>
+        </div>
+      </div>
+
+      <!-- 7. 原有借用行事曆及其他功能 -->
+      <div class="bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-sm overflow-hidden">
+        <!-- 圖例說明 -->
+        <div class="px-4 sm:px-6 py-3.5 bg-gray-50/80 border-b border-apple-border/70 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex flex-wrap items-center gap-4">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded-md bg-white border border-apple-border"></span>
+              <span>可借用</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded-md bg-apple-blue"></span>
+              <span>已點選</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded-md bg-amber-100 border border-amber-300"></span>
+              <span id="bookedLegendText">已鎖定（顯示借用人）</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded-md bg-rose-100 border border-rose-300"></span>
+              <span>週末已鎖定</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded-md bg-gray-200 border border-gray-300"></span>
+              <span>過去時段已鎖定</span>
+            </span>
+          </div>
+          <span class="text-apple-muted">完整展開課表（小螢幕可左右捲動）</span>
+        </div>
+
+        <!-- 表格容器 -->
+        <div class="w-full overflow-x-auto apple-scroll">
+          <table class="w-full min-w-[820px] border-collapse text-center">
+            <thead>
+              <tr id="scheduleTableHead" class="bg-gray-100/90 border-b border-apple-border text-xs sm:text-sm font-semibold text-apple-text">
+                <!-- 由 JS 動態產生時段、節次、時間與星期日至星期六日期 -->
+              </tr>
+            </thead>
+            <tbody id="scheduleTableBody" class="divide-y divide-apple-border/60 text-xs sm:text-sm">
+              <!-- 由 JS 動態產生第一節至第八節 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 借用表下方：從日期取消借用區塊（僅取消目前場地所選擇的日期與節次） -->
+      <div class="bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-sm p-4 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="space-y-1">
+            <h3 class="text-base sm:text-lg font-bold text-apple-text">
+              從日期取消借用（<span id="cancelVenueNameSpan">物理實驗室</span>）
+            </h3>
+            <p class="text-xs sm:text-sm text-apple-muted">
+              選擇日期與節次，僅取消目前選定場地所選擇日期及該節次的借用紀錄並同步更新課表。
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full md:w-auto">
+            <div>
+              <label for="cancelFromDateInput" class="block text-xs font-medium text-apple-muted mb-1">取消日期</label>
+              <input
+                id="cancelFromDateInput"
+                type="date"
+                class="w-full px-3 py-2 rounded-xl bg-apple-bg/70 border border-apple-border focus:bg-white focus:border-apple-blue outline-none text-xs sm:text-sm"
+              />
+            </div>
+
+            <div>
+              <label for="cancelFromPeriodSelect" class="block text-xs font-medium text-apple-muted mb-1">選擇節次</label>
+              <select
+                id="cancelFromPeriodSelect"
+                class="w-full px-3 py-2 rounded-xl bg-apple-bg/70 border border-apple-border focus:bg-white focus:border-apple-blue outline-none text-xs sm:text-sm"
+              >
+                <option value="all">全部節次（第一～八節）</option>
+                <option value="1">第一節</option>
+                <option value="2">第二節</option>
+                <option value="3">第三節</option>
+                <option value="4">第四節</option>
+                <option value="5">第五節</option>
+                <option value="6">第六節</option>
+                <option value="7">第七節</option>
+                <option value="8">第八節</option>
+              </select>
+            </div>
+
+            <div class="flex items-end">
+              <button
+                type="button"
+                onclick="handleCancelFromDate()"
+                class="w-full px-4 py-2 rounded-xl bg-apple-danger/10 hover:bg-apple-danger hover:text-white text-apple-danger font-semibold text-xs sm:text-sm border border-apple-danger/30 transition"
+              >
+                從日期取消
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部操作按鈕列（確定登記 / 登記查詢 / 登出） -->
+      <div class="bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-sm p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <button
+            type="button"
+            onclick="handleConfirmBookingClick()"
+            class="px-6 py-3 rounded-2xl bg-apple-blue hover:bg-apple-blueHover text-white font-semibold text-sm sm:text-base shadow-apple-sm active:scale-[0.99] transition"
+          >
+            確定登記
+          </button>
+
+          <button
+            type="button"
+            onclick="openQueryModal()"
+            class="px-6 py-3 rounded-2xl bg-gray-100 hover:bg-gray-200/80 text-apple-text font-semibold text-sm sm:text-base active:scale-[0.99] transition"
+          >
+            登記查詢
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onclick="logout()"
+          class="px-6 py-3 rounded-2xl border border-apple-border hover:bg-gray-50 text-apple-muted hover:text-apple-text font-medium text-sm sm:text-base active:scale-[0.99] transition"
+        >
+          登出
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 3. 通用提示 / 警告 / 確認彈窗 ==================== -->
+  <div id="alertModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/35 backdrop-blur-xs">
+    <div class="w-full max-w-sm bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg p-6 space-y-4">
+      <div class="space-y-1.5 text-center">
+        <div id="alertIconWrap" class="mx-auto w-11 h-11 rounded-2xl bg-apple-warning/15 text-apple-warning flex items-center justify-center">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+        </div>
+        <h3 id="alertTitle" class="text-lg font-bold text-apple-text">提醒</h3>
+        <p id="alertMessage" class="text-sm text-apple-muted leading-relaxed whitespace-pre-line"></p>
+      </div>
+      <div id="alertButtons" class="flex items-center justify-center gap-2.5 pt-1">
+        <button
+          id="alertCancelBtn"
+          type="button"
+          class="hidden flex-1 py-2.5 px-4 rounded-2xl bg-gray-100 hover:bg-gray-200 text-apple-text font-medium text-sm transition"
+        >
+          取消
+        </button>
+        <button
+          id="alertOkBtn"
+          type="button"
+          class="flex-1 py-2.5 px-4 rounded-2xl bg-apple-blue hover:bg-apple-blueHover text-white font-semibold text-sm transition"
+        >
+          確定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. 管理者輸入借用人姓名彈窗 ==================== -->
+  <div id="adminBorrowerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/35 backdrop-blur-xs">
+    <div class="w-full max-w-md bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg p-6 space-y-4">
+      <div>
+        <h3 class="text-lg font-bold text-apple-text">輸入借用人姓名</h3>
+        <p class="text-xs sm:text-sm text-apple-muted mt-1">
+          管理員代為登記「<span id="adminBorrowerVenueLabel" class="font-semibold text-apple-blue">物理實驗室</span>」，請輸入借用教師姓名。
+        </p>
+      </div>
+      <div>
+        <label for="adminBorrowerInput" class="block text-xs font-medium text-apple-muted mb-1.5">借用人姓名</label>
+        <input
+          id="adminBorrowerInput"
+          type="text"
+          placeholder="例如：陳大明"
+          class="w-full px-4 py-3 rounded-2xl bg-apple-bg/70 border border-apple-border focus:bg-white focus:border-apple-blue outline-none text-sm"
+        />
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button
+          type="button"
+          onclick="closeAdminBorrowerModal()"
+          class="px-4 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-apple-text text-sm font-medium transition"
+        >
+          取消
+        </button>
+        <button
+          type="button"
+          onclick="confirmAdminBorrower()"
+          class="px-5 py-2.5 rounded-2xl bg-apple-blue hover:bg-apple-blueHover text-white text-sm font-semibold transition"
+        >
+          確定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. 登記查詢彈窗（項次多時出現拉霸，支援場地篩選） ==================== -->
+  <div id="queryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/35 backdrop-blur-xs">
+    <div class="w-full max-w-3xl bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="px-6 py-4 border-b border-apple-border/70 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-apple-text">借用時段登記查詢</h3>
+          <p class="text-xs text-apple-muted mt-0.5">顯示已登記之場地、日期、節次與借用人（項次較多時可上下滑動拉霸）</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeQueryModal()"
+          class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-apple-muted transition"
+          aria-label="關閉查詢視窗"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- 查詢篩選列（場地篩選 + 關鍵字搜尋） -->
+      <div class="px-6 py-3 bg-gray-50/70 border-b border-apple-border/60 flex flex-col sm:flex-row gap-2.5">
+        <select
+          id="queryVenueFilter"
+          onchange="renderQueryTable()"
+          class="px-3.5 py-2 rounded-xl bg-white border border-apple-border focus:border-apple-blue outline-none text-xs sm:text-sm font-medium"
+        ></select>
+        <input
+          id="queryFilterInput"
+          type="text"
+          oninput="renderQueryTable()"
+          placeholder="搜尋場地、日期、節次或借用人姓名..."
+          class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-apple-border focus:border-apple-blue outline-none text-xs sm:text-sm"
+        />
+        <span id="queryCountBadge" class="self-center text-xs font-medium text-apple-muted shrink-0">共 0 筆</span>
+      </div>
+
+      <!-- 可滾動清單區（拉霸） -->
+      <div class="flex-1 overflow-y-auto apple-scroll px-6 py-3">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="sticky top-0 bg-apple-card border-b border-apple-border text-apple-muted">
+            <tr>
+              <th class="py-2.5 pr-3 font-semibold">項次</th>
+              <th class="py-2.5 px-3 font-semibold">場地</th>
+              <th class="py-2.5 px-3 font-semibold">日期</th>
+              <th class="py-2.5 px-3 font-semibold">節次</th>
+              <th class="py-2.5 pl-3 font-semibold">借用人</th>
+            </tr>
+          </thead>
+          <tbody id="queryTableBody" class="divide-y divide-apple-border/50">
+            <!-- 由 JS 動態填入 -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="px-6 py-4 border-t border-apple-border/70 flex justify-end bg-gray-50/50">
+        <button
+          type="button"
+          onclick="closeQueryModal()"
+          class="px-6 py-2.5 rounded-2xl bg-apple-blue hover:bg-apple-blueHover text-white font-semibold text-sm transition"
+        >
+          確定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 南崁高中專科教室借用系統 - 雲端試算表連線設定與核心邏輯
+     * -------------------------------------------------------------------------
+     * 1. 支援 14 個固定專科教室場地，預設場地為「物理實驗室」。
+     * 2. 以台灣當地時區 (Asia/Taipei) 動態初始化今日年份、月份、第幾週、
+     *    日期區間（星期日至星期六）及「從日期取消借用」預設日期。
+     * =========================================================================
+     */
+
+    // 【保留既有 Google 雲端試算表 ID 與 Google Apps Script 部署後網址】
+    const DEFAULT_SHEET_CONFIG = {
+      spreadsheetId: '1ZSJGnKpgoo-sYiXCv-yNcqrD-9z-U95xM42teMeX2Sc',
+      webAppUrl: 'https://script.google.com/macros/s/AKfycbzbEsPsw7XrWayJUi69QZUvyHUPnuDkzoZ52Bii4p6II3yRJvtDzBDAu7HY056SJnk/exec'
+    };
+
+    const TAIWAN_TIME_ZONE = 'Asia/Taipei';
+
+    // 固定 14 個專科教室場地清單（不可自行修改名稱）
+    const VENUES = [
+      '物理實驗室',
+      '地科教室',
+      '化學實驗室',
+      '生物實驗室',
+      'AI智慧教室',
+      '生活科技教室',
+      '家政教室',
+      '烹飪教室',
+      '多功能教室4',
+      '多功能教室5',
+      '多功能教室6',
+      '多功能教室7',
+      '多功能教室8',
+      '多功能教室9'
+    ];
+
+    // 預設場地改為「物理實驗室」
+    const DEFAULT_VENUE = '物理實驗室';
+
+    const STORAGE_KEYS = {
+      ACCOUNTS: 'nankan_venue_accounts_v1',
+      BOOKINGS: 'nankan_venue_bookings_v1',
+      SHEET_CONFIG: 'nankan_venue_sheet_config_v1',
+      WEEKEND_LOCKS: 'nankan_venue_weekend_locks_v1',
+      ACTIVE_VENUE: 'nankan_venue_active_v1',
+      LEGACY_ACCOUNTS: 'cooking_room_accounts_v1',
+      LEGACY_BOOKINGS: 'cooking_room_bookings_v1',
+      LEGACY_WEEKEND_LOCKS: 'cooking_room_weekend_locks_v1'
+    };
+
+    const DEFAULT_ACCOUNTS = [
+      { username: 'ADMIN', password: 'ADMIN', role: 'admin', displayName: '系統管理員 (ADMIN)' },
+      { username: '111', password: '112', role: 'user', displayName: '借用教師 (111)' },
+      { username: '王小明', password: '112', role: 'user', displayName: '王小明' }
+    ];
+
+    function createDefaultWeekendLocksByVenue() {
+      const map = {};
+      VENUES.forEach(v => {
+        map[v] = { sunday: false, saturday: false };
+      });
+      return map;
+    }
+
+    // 每日八個節次設定（上午 1~4 節、下午 5~8 節）
+    const PERIODS = [
+      { index: 1, name: '第一節', half: '上午', start: '0805', end: '0855' },
+      { index: 2, name: '第二節', half: '上午', start: '0905', end: '0955' },
+      { index: 3, name: '第三節', half: '上午', start: '1010', end: '1100' },
+      { index: 4, name: '第四節', half: '上午', start: '1110', end: '1200' },
+      { index: 5, name: '第五節', half: '下午', start: '1305', end: '1355' },
+      { index: 6, name: '第六節', half: '下午', start: '1405', end: '1455' },
+      { index: 7, name: '第七節', half: '下午', start: '1510', end: '1600' },
+      { index: 8, name: '第八節', half: '下午', start: '1610', end: '1700' }
+    ];
+
+    // 一週七天排列順序：星期日、星期一、星期二、星期三、星期四、星期五、星期六
+    const WEEKDAY_CONFIG = [
+      { key: 'sunday', label: '星期日', dayOfWeek: 0 },
+      { key: 'monday', label: '星期一', dayOfWeek: 1 },
+      { key: 'tuesday', label: '星期二', dayOfWeek: 2 },
+      { key: 'wednesday', label: '星期三', dayOfWeek: 3 },
+      { key: 'thursday', label: '星期四', dayOfWeek: 4 },
+      { key: 'friday', label: '星期五', dayOfWeek: 5 },
+      { key: 'saturday', label: '星期六', dayOfWeek: 6 }
+    ];
+
+    /**
+     * 取得台灣當地時區 (Asia/Taipei) 下的年、月、日、時、分與 YYYY-MM-DD 字串
+     */
+    function getTaiwanNowParts(baseDate = new Date()) {
+      const formatter = new Intl.DateTimeFormat('en-CA', {
+        timeZone: TAIWAN_TIME_ZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+      const parts = formatter.formatToParts(baseDate);
+      const map = {};
+      parts.forEach(p => {
+        if (p.type !== 'literal') map[p.type] = p.value;
+      });
+      const year = Number(map.year);
+      const month = Number(map.month);
+      const day = Number(map.day);
+      const hour = map.hour === '24' ? '00' : (map.hour || '00');
+      const minute = map.minute || '00';
+      const mm = String(month).padStart(2, '0');
+      const dd = String(day).padStart(2, '0');
+      return {
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        dateStr: `${year}-${mm}-${dd}`
+      };
+    }
+
+    /**
+     * 依據既有每週日期計算邏輯，推算指定日期所屬的「年份、月份、第幾週」
+     * 沿用 getWeekDates(year, month, weekNumber) 的星期日至星期六週次排列規則
+     */
+    function findWeekForTaiwanDate(twParts = getTaiwanNowParts()) {
+      const targetDateStr = twParts.dateStr;
+      const candidatePeriods = [];
+
+      // 先搜尋台灣今日所屬年月，並涵蓋相鄰月份以處理跨月/跨年週次
+      const monthOffsets = [0, -1, 1];
+      monthOffsets.forEach(offset => {
+        const anchor = new Date(twParts.year, twParts.month - 1 + offset, 15);
+        const y = anchor.getFullYear();
+        const m = anchor.getMonth() + 1;
+        for (let w = 1; w <= 5; w++) {
+          const weekDates = getWeekDates(y, m, w);
+          const matched = weekDates.some(d => d.dateStr === targetDateStr);
+          if (matched) {
+            candidatePeriods.push({ year: y, month: m, week: w });
+          }
+        }
+      });
+
+      if (candidatePeriods.length > 0) {
+        const sameMonthMatch = candidatePeriods.find(
+          p => p.year === twParts.year && p.month === twParts.month
+        );
+        return sameMonthMatch || candidatePeriods[0];
+      }
+
+      // 保底計算
+      const firstOfMonth = new Date(twParts.year, twParts.month - 1, 1);
+      const dayOfWeek = firstOfMonth.getDay();
+      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const firstWeekMonday = new Date(twParts.year, twParts.month - 1, 1 + diffToMonday);
+      const firstWeekSunday = new Date(
+        firstWeekMonday.getFullYear(),
+        firstWeekMonday.getMonth(),
+        firstWeekMonday.getDate() - 1
+      );
+      const currentMidnight = new Date(twParts.year, twParts.month - 1, twParts.day);
+      const diffDays = Math.floor((currentMidnight - firstWeekSunday) / 86400000);
+      const calcWeek = Math.min(5, Math.max(1, Math.floor(diffDays / 7) + 1));
+
+      return {
+        year: twParts.year,
+        month: twParts.month,
+        week: calcWeek
+      };
+    }
+
+    const initTw = getTaiwanNowParts();
+    const initWeekInfo = findWeekForTaiwanDate(initTw);
+
+    // 系統執行期狀態
+    let state = {
+      currentUser: null,
+      venue: DEFAULT_VENUE,
+      year: initWeekInfo.year,
+      month: initWeekInfo.month,
+      week: initWeekInfo.week,
+      batchMode: false,
+      selectedSlots: [],
+      accounts: [],
+      bookings: [],
+      bookingLookup: new Map(),
+      sortedBookingsCache: null,
+      weekendLocksByVenue: createDefaultWeekendLocksByVenue(),
+      sheetConfig: { ...DEFAULT_SHEET_CONFIG }
+    };
+
+    /**
+     * 確保場地名稱合法，無效或空白時回退至「物理實驗室」
+     */
+    function normalizeVenueName(rawVenue) {
+      const cleaned = String(rawVenue || '').trim();
+      if (VENUES.includes(cleaned)) {
+        return cleaned;
+      }
+      return DEFAULT_VENUE;
+    }
+
+    /**
+     * 正規化借用紀錄結構，舊資料無 venue 時自動歸類為「物理實驗室」
+     */
+    function normalizeBookingRecord(b) {
+      const rec = b || {};
+      return {
+        id: String(rec.id || `bk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`),
+        venue: normalizeVenueName(rec.venue),
+        dateStr: String(rec.dateStr || '').trim(),
+        periodIndex: Number(rec.periodIndex || 0),
+        periodName: String(rec.periodName || '').trim(),
+        borrower: String(rec.borrower || '').trim(),
+        createdBy: String(rec.createdBy || '').trim(),
+        createdAt: String(rec.createdAt || new Date().toISOString())
+      };
+    }
+
+    /**
+     * 正規化各場地週末鎖定設定（向下相容舊版單一 { sunday, saturday } 結構）
+     */
+    function normalizeWeekendLocksMap(rawLocks, fallbackVenue = DEFAULT_VENUE) {
+      const map = createDefaultWeekendLocksByVenue();
+      if (!rawLocks || typeof rawLocks !== 'object') {
+        return map;
+      }
+
+      const hasLegacyFlatShape =
+        Object.prototype.hasOwnProperty.call(rawLocks, 'sunday') ||
+        Object.prototype.hasOwnProperty.call(rawLocks, 'saturday');
+
+      if (hasLegacyFlatShape) {
+        const targetV = normalizeVenueName(fallbackVenue);
+        map[targetV] = {
+          sunday: Boolean(rawLocks.sunday),
+          saturday: Boolean(rawLocks.saturday)
+        };
+      }
+
+      VENUES.forEach(v => {
+        if (rawLocks[v] && typeof rawLocks[v] === 'object') {
+          map[v] = {
+            sunday: Boolean(rawLocks[v].sunday),
+            saturday: Boolean(rawLocks[v].saturday)
+          };
+        }
+      });
+
+      return map;
+    }
+
+    /**
+     * 取得指定場地（預設為目前選擇場地）的週末鎖定狀態
+     */
+    function getVenueWeekendLocks(venueName = state.venue) {
+      const v = normalizeVenueName(venueName);
+      const entry = state.weekendLocksByVenue[v] || { sunday: false, saturday: false };
+      return {
+        sunday: Boolean(entry.sunday),
+        saturday: Boolean(entry.saturday)
+      };
+    }
+
+    /**
+     * 產生「場地 + 日期 + 節次」複合索引鍵
+     */
+    function buildBookingCompositeKey(venue, dateStr, periodIndex) {
+      return `${normalizeVenueName(venue)}__${String(dateStr || '').trim()}__${Number(periodIndex)}`;
+    }
+
+    /**
+     * 建立 venue + dateStr + periodIndex 複合索引表並清除排序快取
+     */
+    function rebuildBookingIndexes() {
+      const lookup = new Map();
+      const normalizedList = [];
+      for (let i = 0; i < state.bookings.length; i++) {
+        const b = normalizeBookingRecord(state.bookings[i]);
+        normalizedList.push(b);
+        if (!b.dateStr || !b.periodIndex) continue;
+        const key = buildBookingCompositeKey(b.venue, b.dateStr, b.periodIndex);
+        if (!lookup.has(key)) {
+          lookup.set(key, b);
+        }
+      }
+      state.bookings = normalizedList;
+      state.bookingLookup = lookup;
+      state.sortedBookingsCache = null;
+    }
+
+    /**
+     * 取得快取中的已排序借用紀錄清單，僅在借用資料異動時重新排序
+     */
+    function getSortedBookings() {
+      if (Array.isArray(state.sortedBookingsCache)) {
+        return state.sortedBookingsCache;
+      }
+      const sorted = [...state.bookings].sort((a, b) => {
+        if (a.dateStr !== b.dateStr) return String(a.dateStr).localeCompare(String(b.dateStr));
+        if (Number(a.periodIndex) !== Number(b.periodIndex)) return Number(a.periodIndex) - Number(b.periodIndex);
+        return String(a.venue || '').localeCompare(String(b.venue || ''), 'zh-Hant');
+      });
+      state.sortedBookingsCache = sorted;
+      return sorted;
+    }
+
+    /**
+     * 每次登入或重新載入時，依台灣時區 (Asia/Taipei) 重新初始化：
+     * - 預設場地為「物理實驗室」
+     * - 年份、月份、第幾週、日期區間
+     * - 「從日期取消借用」預設取消日期為今日
+     */
+    function initializeSessionDefaults({ resetVenueToDefault = true } = {}) {
+      const twNow = getTaiwanNowParts();
+      const weekInfo = findWeekForTaiwanDate(twNow);
+
+      if (resetVenueToDefault) {
+        state.venue = DEFAULT_VENUE;
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, DEFAULT_VENUE);
+      } else {
+        state.venue = normalizeVenueName(state.venue);
+      }
+
+      state.year = weekInfo.year;
+      state.month = weekInfo.month;
+      state.week = weekInfo.week;
+      state.selectedSlots = [];
+
+      initVenueSelectors();
+      initDateSelectors(state.year);
+
+      const cancelDateInput = document.getElementById('cancelFromDateInput');
+      if (cancelDateInput) {
+        cancelDateInput.value = twNow.dateStr;
+      }
+
+      syncVenueLabels();
+      syncWeekendLockUI();
+      renderScheduleTable();
+    }
+
+    // ==================== 初始化 ====================
+    window.addEventListener('DOMContentLoaded', async () => {
+      initStorageData();
+      initializeSessionDefaults({ resetVenueToDefault: true });
+      startClock();
+      updateDbStatusIndicator();
+      showView('login');
+      await syncAllFromGoogleSheet();
+    });
+
+    /**
+     * 正規化角色名稱（支援 admin / 管理者 / 管理員 與 user / 使用者）
+     */
+    function normalizeRole(rawRole) {
+      const val = String(rawRole || 'user').trim().toLowerCase();
+      if (val === 'admin' || val === '管理者' || val === '管理員') {
+        return 'admin';
+      }
+      return 'user';
+    }
+
+    /**
+     * 初始化 14 個場地下拉選單、快速按鈕與查詢視窗場地篩選器
+     */
+    function initVenueSelectors() {
+      const selectEl = document.getElementById('selectVenue');
+      const quickBtnWrap = document.getElementById('venueQuickButtons');
+      const queryVenueFilter = document.getElementById('queryVenueFilter');
+
+      if (selectEl) {
+        selectEl.innerHTML = '';
+        VENUES.forEach((v, idx) => {
+          const opt = document.createElement('option');
+          opt.value = v;
+          opt.textContent = `${idx + 1}. ${v}`;
+          if (v === state.venue) opt.selected = true;
+          selectEl.appendChild(opt);
+        });
+      }
+
+      if (quickBtnWrap) {
+        quickBtnWrap.innerHTML = '';
+        VENUES.forEach(v => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.venue = v;
+          btn.textContent = v;
+          btn.onclick = () => onVenueChange(v);
+          quickBtnWrap.appendChild(btn);
+        });
+      }
+
+      if (queryVenueFilter) {
+        queryVenueFilter.innerHTML = '';
+        const allOpt = document.createElement('option');
+        allOpt.value = '__ALL__';
+        allOpt.textContent = '全部場地（14 間專科教室）';
+        queryVenueFilter.appendChild(allOpt);
+
+        const currentOpt = document.createElement('option');
+        currentOpt.value = '__CURRENT__';
+        currentOpt.textContent = `目前選定場地（${state.venue}）`;
+        currentOpt.selected = true;
+        queryVenueFilter.appendChild(currentOpt);
+
+        VENUES.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v;
+          opt.textContent = v;
+          queryVenueFilter.appendChild(opt);
+        });
+      }
+
+      syncVenueQuickButtonsUI();
+    }
+
+    /**
+     * 更新 14 個快速場地按鈕的選中樣式
+     */
+    function syncVenueQuickButtonsUI() {
+      const quickBtnWrap = document.getElementById('venueQuickButtons');
+      if (!quickBtnWrap) return;
+      const buttons = quickBtnWrap.querySelectorAll('button[data-venue]');
+      buttons.forEach(btn => {
+        const isActive = btn.dataset.venue === state.venue;
+        btn.className = isActive
+          ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-apple-blue text-white shadow-apple-sm transition'
+          : 'px-3 py-1.5 rounded-full text-xs font-medium bg-apple-bg hover:bg-gray-200/80 text-apple-text border border-apple-border/70 transition';
+      });
+    }
+
+    /**
+     * 同步畫面上所有與目前選定場地相關的文字與控制項
+     */
+    function syncVenueLabels() {
+      const isAdmin = state.currentUser && state.currentUser.role === 'admin';
+      const headingEl = document.getElementById('bookingHeading');
+      const venueChipEl = document.getElementById('currentVenueChip');
+      const activeLabelEl = document.getElementById('activeVenueLabel');
+      const lockVenueNameEl = document.getElementById('lockVenueNameSpan');
+      const cancelVenueNameEl = document.getElementById('cancelVenueNameSpan');
+      const adminBorrowerVenueEl = document.getElementById('adminBorrowerVenueLabel');
+      const selectEl = document.getElementById('selectVenue');
+
+      if (headingEl) {
+        headingEl.textContent = isAdmin
+          ? `後端 - ${state.venue}借用登記表`
+          : `${state.venue}借用登記表`;
+      }
+      if (venueChipEl) {
+        venueChipEl.textContent = `目前場地：${state.venue}`;
+      }
+      if (activeLabelEl) {
+        activeLabelEl.textContent = state.venue;
+      }
+      if (lockVenueNameEl) {
+        lockVenueNameEl.textContent = state.venue;
+      }
+      if (cancelVenueNameEl) {
+        cancelVenueNameEl.textContent = state.venue;
+      }
+      if (adminBorrowerVenueEl) {
+        adminBorrowerVenueEl.textContent = state.venue;
+      }
+      if (selectEl && selectEl.value !== state.venue) {
+        selectEl.value = state.venue;
+      }
+
+      syncVenueQuickButtonsUI();
+    }
+
+    /**
+     * 切換借用場地時：清空已點選節次、更新場地標示與週末鎖定狀態，並重新渲染該場地課表
+     * 注意：不會覆蓋使用者已手動切換的年份、月份與第幾週。
+     */
+    function onVenueChange(newVenue) {
+      const targetVenue = normalizeVenueName(newVenue);
+      if (targetVenue === state.venue) {
+        syncVenueLabels();
+        syncWeekendLockUI();
+        renderScheduleTable();
+        return;
+      }
+
+      state.venue = targetVenue;
+      state.selectedSlots = [];
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, state.venue);
+
+      syncVenueLabels();
+      syncWeekendLockUI();
+      renderScheduleTable();
+    }
+
+    /**
+     * 初始化年份、月份與第幾週下拉選單
+     */
+    function initDateSelectors(selectedYearOverride) {
+      const yearSelect = document.getElementById('selectYear');
+      const monthSelect = document.getElementById('selectMonth');
+      const weekSelect = document.getElementById('selectWeek');
+      if (!yearSelect || !monthSelect || !weekSelect) return;
+
+      const twNow = getTaiwanNowParts();
+      const targetYear = Number(selectedYearOverride || state.year || twNow.year);
+      const currentYear = twNow.year;
+      const startYear = Math.min(2025, currentYear - 1, targetYear - 1);
+      const endYear = Math.max(currentYear + 10, targetYear + 5, 2036);
+
+      yearSelect.innerHTML = '';
+      for (let y = startYear; y <= endYear; y++) {
+        const opt = document.createElement('option');
+        opt.value = String(y);
+        opt.textContent = `${y}年`;
+        if (y === targetYear) opt.selected = true;
+        yearSelect.appendChild(opt);
+      }
+
+      monthSelect.innerHTML = '';
+      for (let m = 1; m <= 12; m++) {
+        const opt = document.createElement('option');
+        opt.value = String(m);
+        opt.textContent = `${m}月`;
+        if (m === state.month) opt.selected = true;
+        monthSelect.appendChild(opt);
+      }
+
+      weekSelect.value = String(state.week);
+    }
+
+    /**
+     * 年份、月份或第幾週變更時重新帶出日期與課表（使用者手動切換後不再被初始化覆蓋）
+     */
+    function onPeriodChange() {
+      const yearVal = Number(document.getElementById('selectYear')?.value || state.year);
+      const monthVal = Number(document.getElementById('selectMonth')?.value || state.month);
+      const weekVal = Number(document.getElementById('selectWeek')?.value || state.week);
+
+      state.year = yearVal;
+      state.month = monthVal;
+      state.week = weekVal;
+      state.selectedSlots = [];
+
+      initDateSelectors(state.year);
+      renderScheduleTable();
+    }
+
+    /**
+     * 讀取或初始化帳號、借用紀錄（含舊資料自動歸類為物理實驗室）、各場地週末鎖定與試算表設定
+     */
+    function initStorageData() {
+      try {
+        state.sheetConfig = {
+          spreadsheetId: String(DEFAULT_SHEET_CONFIG.spreadsheetId || '').trim(),
+          webAppUrl: String(DEFAULT_SHEET_CONFIG.webAppUrl || '').trim()
+        };
+        localStorage.setItem(STORAGE_KEYS.SHEET_CONFIG, JSON.stringify(state.sheetConfig));
+
+        state.venue = DEFAULT_VENUE;
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, DEFAULT_VENUE);
+
+        const rawAccounts =
+          localStorage.getItem(STORAGE_KEYS.ACCOUNTS) ||
+          localStorage.getItem(STORAGE_KEYS.LEGACY_ACCOUNTS);
+        state.accounts = rawAccounts ? JSON.parse(rawAccounts) : [...DEFAULT_ACCOUNTS];
+        if (!Array.isArray(state.accounts) || state.accounts.length === 0) {
+          state.accounts = [...DEFAULT_ACCOUNTS];
+        }
+        localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(state.accounts));
+
+        const rawBookings =
+          localStorage.getItem(STORAGE_KEYS.BOOKINGS) ||
+          localStorage.getItem(STORAGE_KEYS.LEGACY_BOOKINGS);
+        const parsedBookings = rawBookings ? JSON.parse(rawBookings) : getSeedBookings();
+        state.bookings = Array.isArray(parsedBookings)
+          ? parsedBookings.map(normalizeBookingRecord)
+          : getSeedBookings();
+        localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
+        rebuildBookingIndexes();
+
+        const rawLocks =
+          localStorage.getItem(STORAGE_KEYS.WEEKEND_LOCKS) ||
+          localStorage.getItem(STORAGE_KEYS.LEGACY_WEEKEND_LOCKS);
+        state.weekendLocksByVenue = normalizeWeekendLocksMap(
+          rawLocks ? JSON.parse(rawLocks) : null,
+          DEFAULT_VENUE
+        );
+        localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
+      } catch (err) {
+        console.error('初始化儲存資料失敗：', err);
+        state.venue = DEFAULT_VENUE;
+        state.accounts = [...DEFAULT_ACCOUNTS];
+        state.bookings = getSeedBookings();
+        state.weekendLocksByVenue = createDefaultWeekendLocksByVenue();
+        state.sheetConfig = { ...DEFAULT_SHEET_CONFIG };
+        rebuildBookingIndexes();
+      }
+    }
+
+    // 跨分頁即時同步管理者對各場地星期六/星期日鎖定與借用紀錄的變更
+    window.addEventListener('storage', event => {
+      if (event.key === STORAGE_KEYS.WEEKEND_LOCKS && event.newValue) {
+        try {
+          state.weekendLocksByVenue = normalizeWeekendLocksMap(JSON.parse(event.newValue), state.venue);
+          syncWeekendLockUI();
+          renderScheduleTable();
+        } catch (e) {
+          console.error('同步週末鎖定狀態失敗：', e);
+        }
+      } else if (event.key === STORAGE_KEYS.BOOKINGS && event.newValue) {
+        try {
+          const parsed = JSON.parse(event.newValue) || [];
+          state.bookings = Array.isArray(parsed) ? parsed.map(normalizeBookingRecord) : [];
+          rebuildBookingIndexes();
+          renderScheduleTable();
+        } catch (e) {
+          console.error('同步借用紀錄失敗：', e);
+        }
+      }
+    });
+
+    /**
+     * 初始示範借用資料（包含 venue 欄位）
+     */
+    function getSeedBookings() {
+      return [
+        { id: 'seed-1', venue: '物理實驗室', dateStr: '2026-12-08', periodIndex: 1, periodName: '第一節', borrower: '王小明', createdBy: '111', createdAt: '2026-12-01T08:30:00+08:00' },
+        { id: 'seed-2', venue: '化學實驗室', dateStr: '2026-12-08', periodIndex: 1, periodName: '第一節', borrower: '林美華', createdBy: 'ADMIN', createdAt: '2026-12-01T09:15:00+08:00' },
+        { id: 'seed-3', venue: '烹飪教室', dateStr: '2026-12-04', periodIndex: 5, periodName: '第五節', borrower: '張志豪', createdBy: '111', createdAt: '2026-11-27T10:00:00+08:00' }
+      ];
+    }
+
+    /**
+     * 啟動台灣當地時區即時時鐘
+     */
+    function startClock() {
+      const updateTime = () => {
+        const tw = getTaiwanNowParts();
+        const mm = String(tw.month).padStart(2, '0');
+        const dd = String(tw.day).padStart(2, '0');
+        const clockEl = document.getElementById('liveClock');
+        if (clockEl) {
+          clockEl.textContent = `時間：${tw.year}/${mm}/${dd} ${tw.hour}:${tw.minute}`;
+        }
+      };
+      updateTime();
+      setInterval(updateTime, 15000);
+    }
+
+    /**
+     * 更新資料庫連線狀態顯示（僅在登入後顯示於導覽列）
+     */
+    function updateDbStatusIndicator() {
+      const badge = document.getElementById('dbStatusBadge');
+      const dot = document.getElementById('dbStatusDot');
+      const text = document.getElementById('dbStatusText');
+      if (!badge) return;
+
+      const isLoggedIn = Boolean(state.currentUser);
+      badge.classList.toggle('hidden', !isLoggedIn);
+      badge.classList.toggle('inline-flex', isLoggedIn);
+
+      const hasWebApp = Boolean(state.sheetConfig.webAppUrl && state.sheetConfig.webAppUrl.startsWith('https://'));
+      if (dot) {
+        dot.className = hasWebApp ? 'w-2 h-2 rounded-full bg-apple-blue' : 'w-2 h-2 rounded-full bg-apple-success';
+      }
+      if (text) {
+        text.textContent = hasWebApp ? '雲端試算表已連線' : '本機快取模式';
+      }
+    }
+
+    /**
+     * 切換登入畫面與借用登記畫面
+     */
+    function showView(viewName) {
+      const loginView = document.getElementById('loginView');
+      const bookingView = document.getElementById('bookingView');
+      const roleBadge = document.getElementById('roleBadge');
+      const headerUserArea = document.getElementById('headerUserArea');
+
+      updateDbStatusIndicator();
+
+      if (viewName === 'login') {
+        loginView.classList.remove('hidden');
+        bookingView.classList.add('hidden');
+        roleBadge.classList.add('hidden');
+        headerUserArea.classList.add('hidden');
+        headerUserArea.classList.remove('flex');
+      } else {
+        loginView.classList.add('hidden');
+        bookingView.classList.remove('hidden');
+        headerUserArea.classList.remove('hidden');
+        headerUserArea.classList.add('flex');
+
+        const isAdmin = state.currentUser && state.currentUser.role === 'admin';
+        syncVenueLabels();
+
+        document.getElementById('bookingSubheading').textContent = isAdmin
+          ? '管理者模式：可切換 14 個場地、鎖定/解鎖各場地星期六與星期日、代輸入借用人姓名登記，或取消任何場地的借用。'
+          : '選擇場地、年份、月份與第幾週後自動帶出日期（過去日期節次已鎖定）；點選節次後按「確定登記」送出。';
+
+        const adminLockBar = document.getElementById('adminWeekendLockBar');
+        if (adminLockBar) {
+          adminLockBar.classList.toggle('hidden', !isAdmin);
+          adminLockBar.classList.toggle('flex', isAdmin);
+        }
+
+        document.getElementById('currentTeacherChip').textContent = isAdmin
+          ? '權限：管理者'
+          : `借用教師：${state.currentUser ? state.currentUser.displayName : ''}`;
+
+        document.getElementById('bookedLegendText').textContent = isAdmin
+          ? '已鎖定（點選可取消借用）'
+          : '已鎖定（顯示借用人）';
+
+        syncWeekendLockUI();
+        renderScheduleTable();
+      }
+    }
+
+    // ==================== 管理者鎖定/解鎖目前場地星期六與星期日（不彈出視窗） ====================
+    function syncWeekendLockUI() {
+      const sunCheckbox = document.getElementById('lockSundayCheckbox');
+      const satCheckbox = document.getElementById('lockSaturdayCheckbox');
+      const locks = getVenueWeekendLocks(state.venue);
+      if (sunCheckbox) sunCheckbox.checked = Boolean(locks.sunday);
+      if (satCheckbox) satCheckbox.checked = Boolean(locks.saturday);
+    }
+
+    async function toggleWeekendLock(dayKey, isLocked) {
+      if (!state.currentUser || state.currentUser.role !== 'admin') return;
+      const targetVenue = normalizeVenueName(state.venue);
+      if (!state.weekendLocksByVenue[targetVenue]) {
+        state.weekendLocksByVenue[targetVenue] = { sunday: false, saturday: false };
+      }
+      state.weekendLocksByVenue[targetVenue][dayKey] = Boolean(isLocked);
+      localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
+
+      state.selectedSlots = state.selectedSlots.filter(
+        s => !(s.venue === targetVenue && s.weekdayKey === dayKey)
+      );
+      renderScheduleTable();
+
+      await persistBookingsToDatabase('weekend_lock', {
+        venue: targetVenue,
+        weekdayKey: dayKey,
+        locked: Boolean(isLocked),
+        weekendLocks: state.weekendLocksByVenue[targetVenue],
+        weekendLocksByVenue: state.weekendLocksByVenue
+      });
+    }
+
+    // ==================== 登入與權限驗證 ====================
+    async function handleLoginSubmit(event, requiredRole = 'user') {
+      if (event) event.preventDefault();
+
+      const accountInput = document.getElementById('loginAccount');
+      const passwordInput = document.getElementById('loginPassword');
+      const accountVal = (accountInput?.value || '').trim();
+      const passwordVal = (passwordInput?.value || '').trim();
+
+      if (!accountVal || !passwordVal || /\s/.test(accountVal) || /\s/.test(passwordVal)) {
+        showAlertModal({
+          title: '帳號密碼設定規格提醒',
+          message: '請輸入有效的帳號/教師姓名與密碼（皆不可空白）。',
+          isError: true
+        });
+        return;
+      }
+
+      const syncResult = await syncAllFromGoogleSheet();
+
+      const matched = state.accounts.find(
+        acc =>
+          String(acc.username).trim().toLowerCase() === accountVal.toLowerCase() &&
+          String(acc.password).trim() === passwordVal &&
+          acc.role === requiredRole
+      );
+
+      if (!matched) {
+        const extraHint = syncResult && !syncResult.synced && syncResult.mode !== 'local'
+          ? '\n\n⚠️ 提醒：本次未能即時連線至 Google Apps Script 讀取最新試算表，請確認 Web App 發布權限已設為「所有人 (Anyone)」且已建立「新版本」發布。'
+          : '';
+        showAlertModal({
+          title: '帳號密碼驗證失敗',
+          message:
+            (requiredRole === 'admin'
+              ? '找不到符合的管理員帳號或密碼！請輸入管理員帳號與密碼後再按「管理員登入」。'
+              : '找不到符合的使用者帳號或密碼！請輸入使用者帳號與密碼後再按「登入」。') + extraHint,
+          isError: true
+        });
+        return;
+      }
+
+      state.currentUser = { ...matched };
+      state.batchMode = false;
+      syncBatchToggleUI();
+      if (passwordInput) passwordInput.value = '';
+
+      // 每次登入重新取得台灣當地今日日期，預設場地為「物理實驗室」並自動定位年份、月份、第幾週與取消日期
+      initializeSessionDefaults({ resetVenueToDefault: true });
+      showView('booking');
+    }
+
+    function triggerAdminLogin() {
+      handleLoginSubmit(null, 'admin');
+    }
+
+    function logout() {
+      state.currentUser = null;
+      state.selectedSlots = [];
+      state.batchMode = false;
+      syncBatchToggleUI();
+      showView('login');
+    }
+
+    /**
+     * 計算指定「年份 + 月份 + 第幾週」的完整一週日期陣列（星期日至星期六）
+     */
+    function getWeekDates(year, month, weekNumber) {
+      const firstOfMonth = new Date(year, month - 1, 1);
+      const dayOfWeek = firstOfMonth.getDay();
+      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const firstWeekMonday = new Date(year, month - 1, 1 + diffToMonday);
+      const targetMonday = new Date(
+        firstWeekMonday.getFullYear(),
+        firstWeekMonday.getMonth(),
+        firstWeekMonday.getDate() + (weekNumber - 1) * 7
+      );
+
+      return WEEKDAY_CONFIG.map(cfg => {
+        let offsetFromMonday = 0;
+        if (cfg.dayOfWeek === 0) {
+          offsetFromMonday = -1;
+        } else if (cfg.dayOfWeek === 6) {
+          offsetFromMonday = 5;
+        } else {
+          offsetFromMonday = cfg.dayOfWeek - 1;
+        }
+
+        const d = new Date(
+          targetMonday.getFullYear(),
+          targetMonday.getMonth(),
+          targetMonday.getDate() + offsetFromMonday
+        );
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const rocYear = yyyy - 1911;
+
+        return {
+          weekdayKey: cfg.key,
+          weekdayLabel: cfg.label,
+          dateObj: d,
+          dateStr: `${yyyy}-${mm}-${dd}`,
+          shortMD: `${d.getMonth() + 1}/${d.getDate()}`,
+          rocDateStr: `${rocYear}/${mm}/${dd}`
+        };
+      });
+    }
+
+    /**
+     * 取得台灣當地今日日期字串（YYYY-MM-DD，Asia/Taipei）
+     */
+    function getTodayDateStr() {
+      return getTaiwanNowParts().dateStr;
+    }
+
+    /**
+     * 判斷指定日期是否為過去日期
+     */
+    function isPastDateForUser(dateStr) {
+      const isAdmin = state.currentUser && state.currentUser.role === 'admin';
+      if (isAdmin) return false;
+      return String(dateStr || '') < getTodayDateStr();
+    }
+
+    /**
+     * 判斷目前登入者是否擁有取消該筆借用紀錄的權限
+     */
+    function canUserCancelBooking(booking) {
+      if (!booking || !state.currentUser) return false;
+      if (state.currentUser.role === 'admin') return true;
+      const u = String(state.currentUser.username || '').trim().toLowerCase();
+      const d = String(state.currentUser.displayName || '').trim().toLowerCase();
+      const createdBy = String(booking.createdBy || '').trim().toLowerCase();
+      const borrower = String(booking.borrower || '').trim().toLowerCase();
+      return (u && createdBy === u) || (u && borrower === u) || (d && borrower === d);
+    }
+
+    /**
+     * 從 Google Apps Script (doGet) 讀取試算表中的帳號、借用登記（含 venue）與各場地週末鎖定設定
+     */
+    async function syncAllFromGoogleSheet() {
+      const webAppUrl = String(state.sheetConfig.webAppUrl || '').trim();
+      const spreadsheetId = String(state.sheetConfig.spreadsheetId || '').trim();
+
+      if (!webAppUrl || !webAppUrl.startsWith('https://')) {
+        return { synced: false, mode: 'local' };
+      }
+
+      try {
+        const separator = webAppUrl.includes('?') ? '&' : '?';
+        const url = `${webAppUrl}${separator}spreadsheetId=${encodeURIComponent(spreadsheetId)}&nocache=${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const res = await fetch(url, {
+          method: 'GET',
+          cache: 'no-store',
+          redirect: 'follow'
+        });
+        if (!res.ok) return { synced: false, mode: 'http_error' };
+
+        const data = await res.json();
+        if (!data || !data.ok) return { synced: false, mode: 'invalid_payload' };
+
+        if (Array.isArray(data.accounts)) {
+          const parsedAccounts = data.accounts
+            .map(acc => {
+              const username = String(acc.username || '').trim();
+              const password = String(acc.password || '').trim();
+              const role = normalizeRole(acc.role);
+              const displayName = String(acc.displayName || username).trim();
+              return { username, password, role, displayName };
+            })
+            .filter(acc => acc.username && acc.password);
+
+          if (parsedAccounts.length > 0) {
+            state.accounts = parsedAccounts;
+            localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(state.accounts));
+          }
+        }
+
+        if (Array.isArray(data.bookings)) {
+          state.bookings = data.bookings.map(normalizeBookingRecord);
+          localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
+          rebuildBookingIndexes();
+        }
+
+        if (data.weekendLocksByVenue || data.weekendLocks) {
+          state.weekendLocksByVenue = normalizeWeekendLocksMap(
+            data.weekendLocksByVenue || data.weekendLocks,
+            state.venue
+          );
+          localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
+          syncWeekendLockUI();
+        }
+
+        renderScheduleTable();
+        return { synced: true, mode: 'gas' };
+      } catch (err) {
+        console.warn('雲端試算表讀取略過（使用本地快取）：', err);
+        return { synced: false, mode: 'offline' };
+      }
+    }
+
+    /**
+     * 將最新借用紀錄（皆含 venue）與各場地週末鎖定設定持久化至本地儲存，並同步至 Google Apps Script Web App
+     */
+    async function persistBookingsToDatabase(actionType, payload) {
+      try {
+        const normalizedAllBookings = state.bookings.map(normalizeBookingRecord);
+        state.bookings = normalizedAllBookings;
+        localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(normalizedAllBookings));
+        localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
+
+        const webAppUrl = String(state.sheetConfig.webAppUrl || '').trim();
+        const spreadsheetId = String(state.sheetConfig.spreadsheetId || '').trim();
+
+        if (!webAppUrl || !webAppUrl.startsWith('https://')) {
+          return { synced: false, mode: 'local' };
+        }
+
+        const actorUsername = state.currentUser ? state.currentUser.username : '';
+        const isAdminActor = Boolean(state.currentUser && state.currentUser.role === 'admin');
+        const currentVenueLocks = getVenueWeekendLocks(state.venue);
+
+        const bodyData = {
+          spreadsheetId,
+          venue: state.venue,
+          actor: actorUsername,
+          isAdmin: isAdminActor,
+          action: actionType,
+          payload,
+          weekendLocks: currentVenueLocks,
+          weekendLocksByVenue: state.weekendLocksByVenue,
+          allBookings: normalizedAllBookings,
+          updatedAt: new Date().toISOString()
+        };
+
+        await fetch(webAppUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(bodyData)
+        });
+
+        return { synced: true, mode: 'gas' };
+      } catch (err) {
+        console.error('同步至 Google Apps Script 失敗：', err);
+        return { synced: false, mode: 'error', error: err };
+      }
+    }
+
+    // ==================== 課表渲染與點選互動 ====================
+    function renderScheduleTable() {
+      syncVenueLabels();
+      const weekDates = getWeekDates(state.year, state.month, state.week);
+      const sundayObj = weekDates.find(d => d.weekdayKey === 'sunday') || weekDates[0];
+      const saturdayObj = weekDates.find(d => d.weekdayKey === 'saturday') || weekDates[weekDates.length - 1];
+      const venueLocks = getVenueWeekendLocks(state.venue);
+
+      const cancelDateInput = document.getElementById('cancelFromDateInput');
+      if (cancelDateInput && !cancelDateInput.value) {
+        cancelDateInput.value = getTodayDateStr();
+      }
+
+      document.getElementById('dateRangeText').textContent = `${sundayObj.shortMD}-${saturdayObj.shortMD}`;
+
+      const thead = document.getElementById('scheduleTableHead');
+      thead.innerHTML = `
+        <th class="py-3 px-2 border-r border-apple-border/70 w-14">時段</th>
+        <th class="py-3 px-2 border-r border-apple-border/70 w-16">節次</th>
+        <th class="py-3 px-2 border-r border-apple-border/70 w-20">時間</th>
+        ${weekDates
+          .map(day => {
+            const isWeekendLocked =
+              (day.weekdayKey === 'sunday' && venueLocks.sunday) ||
+              (day.weekdayKey === 'saturday' && venueLocks.saturday);
+            return `
+          <th class="py-3 px-2 border-r border-apple-border/70 last:border-r-0 min-w-[112px] ${
+            isWeekendLocked ? 'bg-rose-50/90' : ''
+          }">
+            <div class="font-semibold text-apple-text flex items-center justify-center gap-1">
+              <span>${day.weekdayLabel}</span>
+              ${isWeekendLocked ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700">鎖定</span>' : ''}
+            </div>
+            <div class="text-[11px] font-normal text-apple-muted mt-0.5">${day.rocDateStr}</div>
+          </th>
+        `;
+          })
+          .join('')}
+      `;
+
+      const tbody = document.getElementById('scheduleTableBody');
+      const isAdmin = state.currentUser && state.currentUser.role === 'admin';
+
+      tbody.innerHTML = PERIODS.map(period => {
+        const rowDividerClass = period.index === 4 ? 'border-b-2 border-apple-text/30' : '';
+
+        const cellsHtml = weekDates
+          .map(day => {
+            const isPastLocked = isPastDateForUser(day.dateStr);
+            const isWeekendLocked =
+              (day.weekdayKey === 'sunday' && venueLocks.sunday) ||
+              (day.weekdayKey === 'saturday' && venueLocks.saturday);
+
+            if (isWeekendLocked) {
+              return `
+                <td class="p-1.5 border-r border-apple-border/60 last:border-r-0 align-middle bg-rose-50/40">
+                  <button
+                    type="button"
+                    onclick="onWeekendLockedCellClick('${day.weekdayLabel}', '${day.rocDateStr}', '${period.name}')"
+                    class="slot-cell w-full min-h-[58px] px-2 py-1.5 rounded-xl bg-rose-100/80 border border-rose-300/80 text-rose-800 flex flex-col items-center justify-center gap-0.5 cursor-not-allowed"
+                  >
+                    <span class="text-[10px] font-bold">已鎖定</span>
+                    <span class="text-[11px] font-medium">${day.weekdayLabel}</span>
+                  </button>
+                </td>
+              `;
+            }
+
+            if (isPastLocked) {
+              return `
+                <td class="p-1.5 border-r border-apple-border/60 last:border-r-0 align-middle bg-gray-100/50">
+                  <button
+                    type="button"
+                    onclick="onPastLockedCellClick('${day.rocDateStr}', '${day.weekdayLabel}', '${period.name}')"
+                    class="slot-cell w-full min-h-[58px] px-2 py-1.5 rounded-xl bg-gray-200/80 border border-gray-300 text-gray-500 flex flex-col items-center justify-center gap-0.5 cursor-not-allowed"
+                  >
+                    <span class="text-[10px] font-bold">過去時段</span>
+                    <span class="text-[11px] font-medium">已鎖定</span>
+                  </button>
+                </td>
+              `;
+            }
+
+            // 嚴格依照目前選擇場地 + 日期 + 節次查詢借用紀錄
+            const booking = findBooking(day.dateStr, period.index, state.venue);
+            const isSelected = isSlotSelected(day.dateStr, period.index, state.venue);
+
+            if (booking) {
+              const canCancelThis = canUserCancelBooking(booking);
+              return `
+                <td class="p-1.5 border-r border-apple-border/60 last:border-r-0 align-middle">
+                  <button
+                    type="button"
+                    onclick="onBookedCellClick('${escapeHtml(booking.id)}', '${escapeHtml(booking.venue)}', '${day.dateStr}', '${period.name}', '${escapeHtml(booking.borrower)}')"
+                    class="slot-cell w-full min-h-[58px] px-2 py-1.5 rounded-xl bg-amber-100/90 hover:bg-amber-200/80 border border-amber-300/90 text-amber-950 flex flex-col items-center justify-center gap-0.5 ${
+                      canCancelThis ? 'cursor-pointer ring-1 ring-amber-400/50' : 'cursor-default'
+                    }"
+                    title="${canCancelThis ? (isAdmin ? '管理者：點選可取消此借用' : '您借用的時段：點選可取消') : '已借用鎖定'}"
+                  >
+                    <span class="text-[10px] font-semibold uppercase tracking-wide text-amber-800">已借用</span>
+                    <span class="font-bold text-xs sm:text-sm truncate max-w-full">${escapeHtml(booking.borrower)}</span>
+                  </button>
+                </td>
+              `;
+            }
+
+            const selectedClasses = isSelected
+              ? 'bg-apple-blue text-white border-apple-blue shadow-apple-sm scale-[0.98]'
+              : 'bg-white hover:bg-apple-blue/8 text-apple-text border-apple-border/80 hover:border-apple-blue/50';
+
+            return `
+              <td class="p-1.5 border-r border-apple-border/60 last:border-r-0 align-middle">
+                <button
+                  type="button"
+                  onclick="onAvailableCellClick('${day.dateStr}', '${day.rocDateStr}', '${day.weekdayLabel}', '${day.weekdayKey}', ${period.index}, '${period.name}')"
+                  class="slot-cell w-full min-h-[58px] px-2 py-1.5 rounded-xl border flex flex-col items-center justify-center ${selectedClasses}"
+                >
+                  <span class="text-xs font-medium">${isSelected ? '✓ 已選取' : '可借用'}</span>
+                </button>
+              </td>
+            `;
+          })
+          .join('');
+
+        return `
+          <tr class="${rowDividerClass}">
+            <td class="py-2 px-1.5 border-r border-apple-border/60 font-bold text-xs ${
+              period.half === '上午' ? 'text-apple-blue bg-blue-50/40' : 'text-amber-800 bg-amber-50/40'
+            }">
+              ${period.half}
+            </td>
+            <td class="py-2 px-1.5 border-r border-apple-border/60 font-semibold text-xs text-apple-muted bg-gray-50/60">
+              ${period.name}
+            </td>
+            <td class="py-2 px-1.5 border-r border-apple-border/60 text-[11px] font-medium text-apple-muted tabular-nums bg-gray-50/40 leading-tight">
+              <div>${period.start}</div>
+              <div class="opacity-50">|</div>
+              <div>${period.end}</div>
+            </td>
+            ${cellsHtml}
+          </tr>
+        `;
+      }).join('');
+
+      updateSelectedSlotsBar();
+    }
+
+    function onWeekendLockedCellClick(weekdayLabel, rocDateStr, periodName) {
+      showAlertModal({
+        title: `${state.venue} - ${weekdayLabel}已鎖定`,
+        message: `場地：${state.venue}\n日期：${rocDateStr}（${weekdayLabel}）\n節次：${periodName}\n\n管理員已鎖定此場地${weekdayLabel}時段，目前無法借用。`,
+        isError: true
+      });
+    }
+
+    function onPastLockedCellClick(rocDateStr, weekdayLabel, periodName) {
+      showAlertModal({
+        title: '過去日期節次已鎖定',
+        message: `場地：${state.venue}\n日期：${rocDateStr}（${weekdayLabel}）\n節次：${periodName}\n\n使用者登入時，過去日期的節次已鎖定無法借用。`,
+        isError: true
+      });
+    }
+
+    /**
+     * 依照目前選擇場地（或指定場地）+ 日期 + 節次查詢借用紀錄
+     */
+    function findBooking(dateStr, periodIndex, venueName = state.venue) {
+      if (!dateStr) return undefined;
+      const targetVenue = normalizeVenueName(venueName);
+      if (state.bookingLookup && state.bookingLookup.size > 0) {
+        return state.bookingLookup.get(buildBookingCompositeKey(targetVenue, dateStr, periodIndex));
+      }
+      return state.bookings.find(
+        b =>
+          normalizeVenueName(b.venue) === targetVenue &&
+          b.dateStr === dateStr &&
+          Number(b.periodIndex) === Number(periodIndex)
+      );
+    }
+
+    function isSlotSelected(dateStr, periodIndex, venueName = state.venue) {
+      const targetVenue = normalizeVenueName(venueName);
+      return state.selectedSlots.some(
+        s =>
+          normalizeVenueName(s.venue) === targetVenue &&
+          s.dateStr === dateStr &&
+          Number(s.periodIndex) === Number(periodIndex)
+      );
+    }
+
+    function toggleBatchMode() {
+      state.batchMode = !state.batchMode;
+      if (!state.batchMode && state.selectedSlots.length > 1) {
+        state.selectedSlots = [state.selectedSlots[state.selectedSlots.length - 1]];
+      }
+      syncBatchToggleUI();
+      renderScheduleTable();
+    }
+
+    function syncBatchToggleUI() {
+      const btn = document.getElementById('batchToggleBtn');
+      const thumb = document.getElementById('batchToggleThumb');
+      if (!btn || !thumb) return;
+      btn.setAttribute('aria-checked', String(state.batchMode));
+      if (state.batchMode) {
+        btn.classList.remove('bg-gray-300');
+        btn.classList.add('bg-apple-blue');
+        thumb.classList.remove('translate-x-0');
+        thumb.classList.add('translate-x-5');
+      } else {
+        btn.classList.remove('bg-apple-blue');
+        btn.classList.add('bg-gray-300');
+        thumb.classList.remove('translate-x-5');
+        thumb.classList.add('translate-x-0');
+      }
+    }
+
+    function onAvailableCellClick(dateStr, rocDateStr, weekdayLabel, weekdayKey, periodIndex, periodName) {
+      if (isPastDateForUser(dateStr)) {
+        onPastLockedCellClick(rocDateStr, weekdayLabel, periodName);
+        return;
+      }
+
+      const venueLocks = getVenueWeekendLocks(state.venue);
+      if (
+        (weekdayKey === 'sunday' && venueLocks.sunday) ||
+        (weekdayKey === 'saturday' && venueLocks.saturday)
+      ) {
+        onWeekendLockedCellClick(weekdayLabel, rocDateStr, periodName);
+        return;
+      }
+
+      const targetVenue = normalizeVenueName(state.venue);
+      const alreadyIndex = state.selectedSlots.findIndex(
+        s =>
+          normalizeVenueName(s.venue) === targetVenue &&
+          s.dateStr === dateStr &&
+          Number(s.periodIndex) === Number(periodIndex)
+      );
+
+      if (alreadyIndex >= 0) {
+        state.selectedSlots.splice(alreadyIndex, 1);
+      } else {
+        const slotObj = {
+          venue: targetVenue,
+          dateStr,
+          rocDateStr,
+          weekdayLabel,
+          weekdayKey,
+          periodIndex,
+          periodName
+        };
+        if (state.batchMode) {
+          state.selectedSlots.push(slotObj);
+        } else {
+          state.selectedSlots = [slotObj];
+        }
+      }
+      renderScheduleTable();
+    }
+
+    async function onBookedCellClick(bookingId, venueName, dateStr, periodName, borrowerName) {
+      const booking = state.bookings.find(b => String(b.id) === String(bookingId));
+      const recordVenue = normalizeVenueName(booking ? booking.venue : venueName);
+      const isAdmin = state.currentUser && state.currentUser.role === 'admin';
+      const canCancel = canUserCancelBooking(booking);
+
+      if (!canCancel) {
+        showAlertModal({
+          title: '時段已鎖定（無法取消）',
+          message: `場地：${recordVenue}\n日期：${dateStr}\n節次：${periodName}\n借用人：${borrowerName}\n\n此節次已被借用鎖定；一般使用者僅能取消自己借用的時段。`,
+          isError: false
+        });
+        return;
+      }
+
+      const confirmed = await showAlertModal({
+        title: '是否取消此借用？',
+        message: `確定要取消下列借用紀錄嗎？${isAdmin ? '（管理者權限）' : '（您借用的時段）'}\n\n場地：${recordVenue}\n日期：${dateStr}\n節次：${periodName}\n借用人：${borrowerName}`,
+        isConfirm: true,
+        isError: true
+      });
+
+      if (confirmed) {
+        state.bookings = state.bookings.filter(b => String(b.id) !== String(bookingId));
+        rebuildBookingIndexes();
+        await persistBookingsToDatabase('delete', {
+          id: bookingId,
+          venue: recordVenue,
+          dateStr,
+          periodName
+        });
+        renderScheduleTable();
+        showAlertModal({
+          title: '已取消借用',
+          message: `已釋放「${recordVenue}」該借用節次並更新借用登記表。`,
+          isError: false
+        });
+      }
+    }
+
+    function clearSelectedSlots() {
+      state.selectedSlots = [];
+      renderScheduleTable();
+    }
+
+    function updateSelectedSlotsBar() {
+      const bar = document.getElementById('selectedSlotsBar');
+      const summary = document.getElementById('selectedSlotsSummary');
+      if (!bar || !summary) return;
+
+      const currentVenueSlots = state.selectedSlots.filter(
+        s => normalizeVenueName(s.venue) === state.venue
+      );
+
+      if (currentVenueSlots.length === 0) {
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+      } else {
+        bar.classList.remove('hidden');
+        bar.classList.add('flex');
+        summary.textContent = currentVenueSlots
+          .map(s => `[${normalizeVenueName(s.venue)}] ${s.rocDateStr}（${s.weekdayLabel}）${s.periodName}`)
+          .join('、');
+      }
+    }
+
+    // ==================== 確定登記與寫入資料庫 ====================
+    function handleConfirmBookingClick() {
+      const currentVenueSlots = state.selectedSlots.filter(
+        s => normalizeVenueName(s.venue) === state.venue
+      );
+
+      if (currentVenueSlots.length === 0) {
+        showAlertModal({
+          title: '尚未點選節次',
+          message: `請先在「${state.venue}」課表中點選欲借用的節次，再按「確定登記」。`,
+          isError: true
+        });
+        return;
+      }
+
+      const isAdmin = state.currentUser && state.currentUser.role === 'admin';
+      if (isAdmin) {
+        document.getElementById('adminBorrowerInput').value = '';
+        document.getElementById('adminBorrowerVenueLabel').textContent = state.venue;
+        const modal = document.getElementById('adminBorrowerModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => document.getElementById('adminBorrowerInput').focus(), 50);
+      } else {
+        const borrowerName = state.currentUser.displayName;
+        finalizeBookingRegistration(borrowerName);
+      }
+    }
+
+    function closeAdminBorrowerModal() {
+      const modal = document.getElementById('adminBorrowerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmAdminBorrower() {
+      const name = document.getElementById('adminBorrowerInput').value.trim();
+      if (!name) {
+        showAlertModal({
+          title: '請輸入借用人姓名',
+          message: '管理員登記時必須輸入借用人姓名，請重新輸入。',
+          isError: true
+        });
+        return;
+      }
+      closeAdminBorrowerModal();
+      finalizeBookingRegistration(name);
+    }
+
+    async function finalizeBookingRegistration(borrowerName) {
+      const newRecords = [];
+      const skippedPastSlots = [];
+      const targetVenue = normalizeVenueName(state.venue);
+      const slotsToRegister = state.selectedSlots.filter(
+        s => normalizeVenueName(s.venue) === targetVenue
+      );
+
+      for (const slot of slotsToRegister) {
+        if (isPastDateForUser(slot.dateStr)) {
+          skippedPastSlots.push(slot);
+          continue;
+        }
+        if (findBooking(slot.dateStr, slot.periodIndex, targetVenue)) {
+          continue;
+        }
+        const record = normalizeBookingRecord({
+          id: `bk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          venue: targetVenue,
+          dateStr: slot.dateStr,
+          periodIndex: slot.periodIndex,
+          periodName: slot.periodName,
+          borrower: borrowerName,
+          createdBy: state.currentUser ? state.currentUser.username : 'unknown',
+          createdAt: new Date().toISOString()
+        });
+        state.bookings.push(record);
+        newRecords.push(record);
+      }
+
+      state.selectedSlots = state.selectedSlots.filter(
+        s => normalizeVenueName(s.venue) !== targetVenue
+      );
+      rebuildBookingIndexes();
+      await persistBookingsToDatabase('insert', newRecords);
+      renderScheduleTable();
+
+      if (newRecords.length === 0 && skippedPastSlots.length > 0) {
+        showAlertModal({
+          title: '過去日期節次已鎖定',
+          message: '使用者登入時無法借用過去的日期節次，本次未新增借用。',
+          isError: true
+        });
+        return;
+      }
+
+      showAlertModal({
+        title: '登記成功',
+        message: `已完成「${targetVenue}」${newRecords.length} 個節次借用登記（借用人：${borrowerName}），選定節次已鎖定。`,
+        isError: false
+      });
+    }
+
+    // ==================== 從日期取消借用（僅取消目前場地所選擇的日期與節次） ====================
+    async function handleCancelFromDate() {
+      const targetDate = (document.getElementById('cancelFromDateInput').value || '').trim();
+      const periodScope = document.getElementById('cancelFromPeriodSelect').value;
+      const targetVenue = normalizeVenueName(state.venue);
+
+      if (!targetDate) {
+        showAlertModal({
+          title: '請選擇日期',
+          message: '請先指定欲取消借用的「日期」。',
+          isError: true
+        });
+        return;
+      }
+
+      const isAdmin = state.currentUser && state.currentUser.role === 'admin';
+      const targetBookings = state.bookings.filter(b => {
+        const matchVenue = normalizeVenueName(b.venue) === targetVenue;
+        const matchDate = b.dateStr === targetDate;
+        const matchPeriod = periodScope === 'all' || Number(b.periodIndex) === Number(periodScope);
+        return matchVenue && matchDate && matchPeriod && canUserCancelBooking(b);
+      });
+
+      if (targetBookings.length === 0) {
+        showAlertModal({
+          title: '查無可取消的借用紀錄',
+          message: isAdmin
+            ? `「${targetVenue}」於 ${targetDate} 所選節次沒有符合條件的借用紀錄。`
+            : `「${targetVenue}」於 ${targetDate} 所選節次沒有您本人借用且可取消的紀錄（無法取消他人借用時段）。`,
+          isError: false
+        });
+        return;
+      }
+
+      const periodLabel =
+        periodScope === 'all'
+          ? '全部節次（第一～八節）'
+          : (PERIODS.find(p => p.index === Number(periodScope))?.name || `第${periodScope}節`);
+
+      const confirmed = await showAlertModal({
+        title: '確認取消所選日期與節次借用？',
+        message: `借用場地：${targetVenue}\n取消日期：${targetDate}\n選擇節次：${periodLabel}\n符合筆數：${targetBookings.length} 筆\n權限範圍：${isAdmin ? '管理者（含所有使用者借用）' : '僅限您本人借用'}\n\n確定後將僅取消上述場地、日期與節次的借用並更新課表。`,
+        isConfirm: true,
+        isError: true
+      });
+
+      if (!confirmed) return;
+
+      const targetIds = new Set(targetBookings.map(b => String(b.id)));
+      state.bookings = state.bookings.filter(b => !targetIds.has(String(b.id)));
+      rebuildBookingIndexes();
+      await persistBookingsToDatabase('cancel_from_date', {
+        venue: targetVenue,
+        targetDate,
+        periodScope,
+        actor: state.currentUser ? state.currentUser.username : '',
+        isAdmin,
+        removedCount: targetBookings.length
+      });
+      renderScheduleTable();
+
+      showAlertModal({
+        title: '已完成取消借用',
+        message: `已取消「${targetVenue}」${targetDate}（${periodLabel}）共 ${targetBookings.length} 筆借用紀錄。`,
+        isError: false
+      });
+    }
+
+    // ==================== 登記查詢視窗（含場地篩選、項次多時拉霸與分批渲染） ====================
+    const QUERY_INITIAL_RENDER_LIMIT = 200;
+
+    function openQueryModal() {
+      const venueFilterEl = document.getElementById('queryVenueFilter');
+      if (venueFilterEl) {
+        const currentOption = venueFilterEl.querySelector('option[value="__CURRENT__"]');
+        if (currentOption) {
+          currentOption.textContent = `目前選定場地（${state.venue}）`;
+        }
+        if (!venueFilterEl.value) {
+          venueFilterEl.value = '__CURRENT__';
+        }
+      }
+      document.getElementById('queryFilterInput').value = '';
+      renderQueryTable();
+      const modal = document.getElementById('queryModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeQueryModal() {
+      const modal = document.getElementById('queryModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function getFilteredQueryBookings() {
+      const keyword = (document.getElementById('queryFilterInput')?.value || '').trim().toLowerCase();
+      const venueMode = document.getElementById('queryVenueFilter')?.value || '__ALL__';
+      const sorted = getSortedBookings();
+
+      return sorted.filter(item => {
+        const itemVenue = normalizeVenueName(item.venue);
+        if (venueMode === '__CURRENT__' && itemVenue !== state.venue) {
+          return false;
+        }
+        if (venueMode !== '__ALL__' && venueMode !== '__CURRENT__' && itemVenue !== venueMode) {
+          return false;
+        }
+        if (!keyword) return true;
+        return (
+          itemVenue.toLowerCase().includes(keyword) ||
+          String(item.dateStr || '').toLowerCase().includes(keyword) ||
+          String(item.periodName || '').toLowerCase().includes(keyword) ||
+          String(item.borrower || '').toLowerCase().includes(keyword)
+        );
+      });
+    }
+
+    function buildQueryRowHtml(item, index) {
+      const venueText = normalizeVenueName(item.venue);
+      return `
+        <tr class="hover:bg-apple-bg/60 transition">
+          <td class="py-2.5 pr-3 font-medium text-apple-muted tabular-nums">${index + 1}</td>
+          <td class="py-2.5 px-3 font-medium text-apple-text">${escapeHtml(venueText)}</td>
+          <td class="py-2.5 px-3 font-medium text-apple-text tabular-nums">${escapeHtml(item.dateStr)}</td>
+          <td class="py-2.5 px-3 text-apple-text">${escapeHtml(item.periodName)}</td>
+          <td class="py-2.5 pl-3 font-semibold text-apple-blue">${escapeHtml(item.borrower)}</td>
+        </tr>
+      `;
+    }
+
+    function renderQueryTable() {
+      const tbody = document.getElementById('queryTableBody');
+      const countBadge = document.getElementById('queryCountBadge');
+      const filtered = getFilteredQueryBookings();
+
+      countBadge.textContent = `共 ${filtered.length} 筆`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-8 text-center text-apple-muted">目前查無符合的借用登記時段。</td>
+          </tr>
+        `;
+        return;
+      }
+
+      const initialSlice = filtered.slice(0, QUERY_INITIAL_RENDER_LIMIT);
+      tbody.innerHTML = initialSlice.map((item, idx) => buildQueryRowHtml(item, idx)).join('');
+
+      if (filtered.length > QUERY_INITIAL_RENDER_LIMIT) {
+        const remaining = filtered.length - QUERY_INITIAL_RENDER_LIMIT;
+        const loadMoreRow = document.createElement('tr');
+        loadMoreRow.id = 'queryLoadMoreRow';
+        loadMoreRow.innerHTML = `
+          <td colspan="5" class="py-3 text-center">
+            <button
+              type="button"
+              onclick="appendRemainingQueryRows()"
+              class="px-4 py-1.5 rounded-xl bg-apple-blue/10 hover:bg-apple-blue/20 text-apple-blue font-semibold text-xs transition"
+            >
+              顯示其餘 ${remaining} 筆紀錄
+            </button>
+          </td>
+        `;
+        tbody.appendChild(loadMoreRow);
+      }
+    }
+
+    function appendRemainingQueryRows() {
+      const tbody = document.getElementById('queryTableBody');
+      const loadMoreRow = document.getElementById('queryLoadMoreRow');
+      if (!tbody) return;
+
+      const filtered = getFilteredQueryBookings();
+
+      if (loadMoreRow) {
+        loadMoreRow.remove();
+      }
+
+      const restSlice = filtered.slice(QUERY_INITIAL_RENDER_LIMIT);
+      const fragmentHtml = restSlice
+        .map((item, offset) => buildQueryRowHtml(item, QUERY_INITIAL_RENDER_LIMIT + offset))
+        .join('');
+      tbody.insertAdjacentHTML('beforeend', fragmentHtml);
+    }
+
+    // ==================== 通用自訂彈窗（取代 alert / confirm） ====================
+    function showAlertModal({ title, message, isConfirm = false, isError = false }) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('alertModal');
+        const titleEl = document.getElementById('alertTitle');
+        const msgEl = document.getElementById('alertMessage');
+        const okBtn = document.getElementById('alertOkBtn');
+        const cancelBtn = document.getElementById('alertCancelBtn');
+        const iconWrap = document.getElementById('alertIconWrap');
+
+        titleEl.textContent = title || '提醒';
+        msgEl.textContent = message || '';
+
+        if (isError) {
+          iconWrap.className = 'mx-auto w-11 h-11 rounded-2xl bg-apple-danger/15 text-apple-danger flex items-center justify-center';
+        } else {
+          iconWrap.className = 'mx-auto w-11 h-11 rounded-2xl bg-apple-blue/15 text-apple-blue flex items-center justify-center';
+        }
+
+        if (isConfirm) {
+          cancelBtn.classList.remove('hidden');
+        } else {
+          cancelBtn.classList.add('hidden');
+        }
+
+        const cleanup = result => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+          resolve(result);
+        };
+
+        okBtn.onclick = () => cleanup(true);
+        cancelBtn.onclick = () => cleanup(false);
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+    }
+
+    // ==================== 字串跳脫輔助函式 ====================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
