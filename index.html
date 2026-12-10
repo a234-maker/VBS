@@ -93,7 +93,7 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <!-- 資料庫連線狀態指示（登入後可檢視同步狀態，點擊可立即強制重新整理最新課表） -->
+        <!-- 資料庫連線狀態指示（僅管理員登入後顯示同步狀態與手動同步按鈕；一般使用者隱藏前端顯示但保留背景連線） -->
         <button
           type="button"
           id="dbStatusBadge"
@@ -536,9 +536,9 @@
     </div>
   </div>
 
-  <!-- ==================== 5. 登記查詢彈窗（項次多時出現拉霸，支援場地篩選） ==================== -->
+  <!-- ==================== 5. 登記查詢彈窗（項次多時出現拉霸，支援場地篩選與取消登記） ==================== -->
   <div id="queryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/35 backdrop-blur-xs">
-    <div class="w-full max-w-3xl bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg overflow-hidden flex flex-col max-h-[85vh]">
+    <div class="w-full max-w-4xl bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg overflow-hidden flex flex-col max-h-[85vh]">
       <div class="px-6 py-4 border-b border-apple-border/70 flex items-center justify-between">
         <div>
           <h3 class="text-lg font-bold text-apple-text">借用時段登記查詢</h3>
@@ -580,7 +580,8 @@
               <th class="py-2.5 px-3 font-semibold">場地</th>
               <th class="py-2.5 px-3 font-semibold">日期</th>
               <th class="py-2.5 px-3 font-semibold">節次</th>
-              <th class="py-2.5 pl-3 font-semibold">借用人</th>
+              <th class="py-2.5 px-3 font-semibold">借用人</th>
+              <th class="py-2.5 pl-3 font-semibold text-right">操作</th>
             </tr>
           </thead>
           <tbody id="queryTableBody" class="divide-y divide-apple-border/50">
@@ -778,20 +779,21 @@
   <script>
     /**
      * =========================================================================
-     * 南崁高中專科教室借用系統 - 效能與高併發優化版
+     * 南崁高中專科教室借用系統 - 效能與高併發優化版（四項需求修正版）
      * -------------------------------------------------------------------------
-     * 1. 秒速登入：開啟頁面即背景預載帳號快取；登入時優先比對本地快取實現 0ms 進入系統，
-     *    若本地查無（如剛新增帳號或改密碼）則即時向雲端拉取驗證，兼顧速度與準確性。
-     * 2. 增量寫入與衝突即時回傳：改用增量 action（insert / batch_create / delete /
-     *    cancel_from_date / weekend_lock），不再每次傳送全庫 allBookings 覆蓋資料表，
-     *    並讀取後端 JSON 回應以即時偵測 50 人同時搶課時的時段衝突。
-     * 3. 請求去重與背景輪詢：併發讀取合併為單一請求，並於前台開啟時每 30 秒自動靜默同步。
+     * 1. 一般使用者登入後隱藏右上方雲端試算表狀態與手動同步按鈕，管理員維持顯示；
+     *    背景同步、快取更新與雲端資料連線維持運作。
+     * 2. 加快管理員鎖定星期六/星期日速度：前端樂觀更新 + 僅更新異動場地與星期
+     *    + 後端寫入失敗立即還原狀態並提示。
+     * 3. 登記查詢權限：一般使用者僅能查詢自己建立（createdBy 比對登入帳號，
+     *    並兼顧舊紀錄相容）的借用紀錄，不受場地或關鍵字篩選影響；管理員維持全部查詢。
+     * 4. 登記查詢清單最右方增加「取消登記」按鈕，沿用既有確認、刪除與還原機制。
      * =========================================================================
      */
 
     const DEFAULT_SHEET_CONFIG = {
       spreadsheetId: '1b3Am4xRLWZP-hy-atm_toxyE6A1iIxF9h8D-dXq-G20',
-      webAppUrl: 'https://script.google.com/macros/s/AKfycbz9PGXSVILIqupYIKkQq73sD7D3HbbPsQVD-t6M-s13t3JARpyHBjG4EhAca9WAqhA8zw/exec'
+      webAppUrl: 'https://script.google.com/macros/s/AKfycbwRH2B12Q2tXObCwMAAQsMI0hNCaC46Zy9j_BkqdC9fnE0q-1twqfdRDooef34bUyrjCQ/exec'
     };
 
     const TAIWAN_TIME_ZONE = 'Asia/Taipei';
@@ -989,7 +991,6 @@
         return str;
       }
 
-      // 處理 ISO 時間字串（例如 2026-12-08T00:00:00.000Z），轉為台灣時區日期
       if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
         const parsed = new Date(str);
         if (!isNaN(parsed.getTime())) {
@@ -998,7 +999,6 @@
         return str.slice(0, 10);
       }
 
-      // 處理單數月/日格式（例如 2026/12/8 或 2026-12-8）
       const ymdMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
       if (ymdMatch) {
         const yyyy = ymdMatch[1];
@@ -1428,6 +1428,10 @@
           state.bookings = Array.isArray(parsed) ? parsed.map(normalizeBookingRecord) : [];
           rebuildBookingIndexes();
           renderScheduleTable();
+          const queryModal = document.getElementById('queryModal');
+          if (queryModal && !queryModal.classList.contains('hidden')) {
+            renderQueryTable();
+          }
         } catch (e) {
           console.error('同步借用紀錄失敗：', e);
         }
@@ -1456,15 +1460,23 @@
       setInterval(updateTime, 15000);
     }
 
+    /**
+     * 需求 1：僅管理員（admin）登入後顯示右上方雲端試算表狀態及手動同步按鈕；
+     * 一般使用者（user）與登出狀態皆隱藏前端顯示，但保留背景同步、快取與資料連線。
+     */
     function updateDbStatusIndicator(statusMode = 'ready') {
       const badge = document.getElementById('dbStatusBadge');
       const dot = document.getElementById('dbStatusDot');
       const text = document.getElementById('dbStatusText');
       if (!badge) return;
 
-      const isLoggedIn = Boolean(state.currentUser);
-      badge.classList.toggle('hidden', !isLoggedIn);
-      badge.classList.toggle('inline-flex', isLoggedIn);
+      const isAdminLoggedIn = Boolean(state.currentUser && state.currentUser.role === 'admin');
+      badge.classList.toggle('hidden', !isAdminLoggedIn);
+      badge.classList.toggle('inline-flex', isAdminLoggedIn);
+
+      if (!isAdminLoggedIn) {
+        return;
+      }
 
       const hasWebApp = Boolean(state.sheetConfig.webAppUrl && state.sheetConfig.webAppUrl.startsWith('https://'));
       if (statusMode === 'syncing') {
@@ -1543,7 +1555,7 @@
       }
     }
 
-    // ==================== 管理者鎖定/解鎖目前場地星期六與星期日 ====================
+    // ==================== 管理者鎖定/解鎖目前場地星期六與星期日（樂觀更新 + 增量寫入 + 失敗還原） ====================
     function syncWeekendLockUI() {
       const sunCheckbox = document.getElementById('lockSundayCheckbox');
       const satCheckbox = document.getElementById('lockSaturdayCheckbox');
@@ -1554,47 +1566,61 @@
 
     async function toggleWeekendLock(dayKey, isLocked) {
       if (!state.currentUser || state.currentUser.role !== 'admin') return;
-      if (state.isSubmitting) return;
+      if (dayKey !== 'sunday' && dayKey !== 'saturday') return;
 
       const targetVenue = normalizeVenueName(state.venue);
       if (!state.weekendLocksByVenue[targetVenue]) {
         state.weekendLocksByVenue[targetVenue] = { sunday: false, saturday: false };
       }
+
       const prevValue = Boolean(state.weekendLocksByVenue[targetVenue][dayKey]);
-      state.weekendLocksByVenue[targetVenue][dayKey] = Boolean(isLocked);
+      const nextValue = Boolean(isLocked);
+
+      // 1. 前端樂觀更新：立即更新狀態、快取與課表，不等待網路往返
+      state.weekendLocksByVenue[targetVenue][dayKey] = nextValue;
       localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
 
-      state.selectedSlots = state.selectedSlots.filter(
-        s => !(s.venue === targetVenue && s.weekdayKey === dayKey)
+      const removedSelectedSlots = state.selectedSlots.filter(
+        s => normalizeVenueName(s.venue) === targetVenue && s.weekdayKey === dayKey
       );
+      if (nextValue && removedSelectedSlots.length > 0) {
+        state.selectedSlots = state.selectedSlots.filter(
+          s => !(normalizeVenueName(s.venue) === targetVenue && s.weekdayKey === dayKey)
+        );
+      }
+
+      syncWeekendLockUI();
       renderScheduleTable();
 
-      state.isSubmitting = true;
-      try {
-        const res = await sendMutationToBackend('weekend_lock', {
-          venue: targetVenue,
-          weekdayKey: dayKey,
-          locked: Boolean(isLocked),
-          weekendLocks: state.weekendLocksByVenue[targetVenue],
-          weekendLocksByVenue: state.weekendLocksByVenue
-        });
-        if (res && res.ok === false) {
-          state.weekendLocksByVenue[targetVenue][dayKey] = prevValue;
-          localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
-          syncWeekendLockUI();
-          renderScheduleTable();
-          showAlertModal({
-            title: '週末鎖定同步失敗',
-            message: res.error || '無法更新雲端設定，已還原先前狀態。',
-            isError: true
-          });
+      // 2. 背景增量寫入單一場地與單一星期設定至 GAS 後端
+      const res = await sendMutationToBackend('weekend_lock', {
+        venue: targetVenue,
+        weekdayKey: dayKey,
+        locked: nextValue,
+        weekendLocks: {
+          sunday: Boolean(state.weekendLocksByVenue[targetVenue].sunday),
+          saturday: Boolean(state.weekendLocksByVenue[targetVenue].saturday)
         }
-      } finally {
-        state.isSubmitting = false;
+      });
+
+      // 3. 若後端明確回傳寫入失敗，立即還原前端狀態並顯示錯誤提醒
+      if (res && res.ok === false) {
+        state.weekendLocksByVenue[targetVenue][dayKey] = prevValue;
+        if (removedSelectedSlots.length > 0) {
+          state.selectedSlots.push(...removedSelectedSlots);
+        }
+        localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
+        syncWeekendLockUI();
+        renderScheduleTable();
+        showAlertModal({
+          title: '週末鎖定同步失敗',
+          message: res.error || '無法更新雲端系統設定，已還原先前鎖定狀態。',
+          isError: true
+        });
       }
     }
 
-    // ==================== 登入與權限驗證（快取優先秒速驗證 + 雲端即時補驗） ====================
+    // ==================== 登入與權限驗證 ====================
     function findMatchedAccount(accountVal, passwordVal, requiredRole) {
       return state.accounts.find(
         acc =>
@@ -1639,7 +1665,6 @@
       setLoginButtonsLoading(true, requiredRole);
 
       try {
-        // 登入時一律向雲端試算表同步最新帳號與所有既有借用紀錄，確保進入操作介面後立即完整顯示
         const syncResult = await syncAllFromGoogleSheet({ force: true, fresh: true });
         const matched = findMatchedAccount(accountVal, passwordVal, requiredRole);
 
@@ -1665,11 +1690,10 @@
         initializeSessionDefaults({ resetVenueToDefault: true });
         showView('booking');
 
-        // 若當週尚無紀錄但資料庫已有其他週次的借用紀錄，提醒使用者已載入的總筆數
         if (syncResult && !syncResult.synced && syncResult.mode !== 'local') {
           showAlertModal({
             title: '目前為離線快取模式',
-            message: '暫時無法連線至雲端試算表，操作介面顯示為本機最近一次同步的借用資料；連線恢復後可點擊右上角狀態列重新同步。',
+            message: '暫時無法連線至雲端試算表，操作介面顯示為本機最近一次同步的借用資料；連線恢復後可點擊狀態列重新同步。',
             isError: true
           });
         }
@@ -1809,14 +1833,22 @@
       return String(dateStr || '') < getTodayDateStr();
     }
 
+    /**
+     * 需求 3 & 4 權限判斷：
+     * 管理員可取消任何紀錄；一般使用者僅能取消自己建立（createdBy 比對目前登入 username）的紀錄。
+     * 兼顧舊紀錄相容：若舊紀錄無 createdBy，僅在 borrower 明確符合目前登入 username 時才視為本人。
+     */
     function canUserCancelBooking(booking) {
       if (!booking || !state.currentUser) return false;
       if (state.currentUser.role === 'admin') return true;
-      const u = String(state.currentUser.username || '').trim().toLowerCase();
-      const d = String(state.currentUser.displayName || '').trim().toLowerCase();
+      const currentUsername = String(state.currentUser.username || '').trim().toLowerCase();
+      if (!currentUsername) return false;
       const createdBy = String(booking.createdBy || '').trim().toLowerCase();
+      if (createdBy) {
+        return createdBy === currentUsername;
+      }
       const borrower = String(booking.borrower || '').trim().toLowerCase();
-      return (u && createdBy === u) || (u && borrower === u) || (d && borrower === d);
+      return Boolean(borrower && borrower === currentUsername);
     }
 
     // ==================== 雲端讀取（請求去重 + 以伺服器為唯一權威來源） ====================
@@ -1828,7 +1860,6 @@
         return { synced: false, mode: 'local' };
       }
 
-      // 若已有進行中的同步請求，直接共用同一個 Promise，避免重複請求風暴
       if (activeSyncPromise && !force) {
         return activeSyncPromise;
       }
@@ -1874,7 +1905,6 @@
             }
           }
 
-          // 以伺服器回傳的 bookings 為唯一權威資料，並過濾無效空列後重建索引
           if (Array.isArray(data.bookings)) {
             state.bookings = data.bookings
               .map(normalizeBookingRecord)
@@ -1914,7 +1944,7 @@
       return activeSyncPromise;
     }
 
-    // ==================== 增量寫入與伺服器回應驗證（取代舊版全表覆蓋與盲寫 no-cors） ====================
+    // ==================== 增量寫入與伺服器回應驗證 ====================
     async function sendMutationToBackend(actionType, payload) {
       localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
       localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
@@ -1929,7 +1959,6 @@
       const actorUsername = state.currentUser ? state.currentUser.username : '';
       const isAdminActor = Boolean(state.currentUser && state.currentUser.role === 'admin');
 
-      // 僅傳送本次異動的增量 payload，大幅降低網路傳輸量並避免覆蓋他人同時寫入的資料
       const bodyData = {
         spreadsheetId,
         venue: state.venue,
@@ -2195,12 +2224,95 @@
       renderScheduleTable();
     }
 
+    /**
+     * 取消單筆借用核心函式（供課表已借用格點與查詢清單「取消登記」按鈕共用，確保失敗時還原資料）
+     */
+    async function deleteBookingRecordById(bookingId, fallbackMeta = {}) {
+      if (state.isSubmitting) return false;
+      const idx = state.bookings.findIndex(b => String(b.id) === String(bookingId));
+      const targetBooking = idx >= 0 ? state.bookings[idx] : null;
+      const recordVenue = normalizeVenueName(targetBooking ? targetBooking.venue : fallbackMeta.venue);
+      const recordDateStr = targetBooking ? targetBooking.dateStr : (fallbackMeta.dateStr || '');
+      const recordPeriodIndex = targetBooking ? targetBooking.periodIndex : fallbackMeta.periodIndex;
+      const recordPeriodName = targetBooking ? targetBooking.periodName : (fallbackMeta.periodName || '');
+      const recordBorrower = targetBooking ? targetBooking.borrower : (fallbackMeta.borrower || '');
+
+      if (targetBooking && !canUserCancelBooking(targetBooking)) {
+        showAlertModal({
+          title: '時段已鎖定（無法取消）',
+          message: `場地：${recordVenue}\n日期：${recordDateStr}\n節次：${recordPeriodName}\n借用人：${recordBorrower}\n\n此節次已被借用鎖定；一般使用者僅能取消自己借用的時段。`,
+          isError: true
+        });
+        return false;
+      }
+
+      const isAdmin = state.currentUser && state.currentUser.role === 'admin';
+      const confirmed = await showAlertModal({
+        title: '是否取消此借用？',
+        message: `確定要取消下列借用紀錄嗎？${isAdmin ? '（管理者權限）' : '（您借用的時段）'}\n\n場地：${recordVenue}\n日期：${recordDateStr}\n節次：${recordPeriodName}\n借用人：${recordBorrower}`,
+        isConfirm: true,
+        isError: true
+      });
+
+      if (!confirmed) return false;
+
+      state.isSubmitting = true;
+      const snapshotBookings = [...state.bookings];
+
+      try {
+        state.bookings = state.bookings.filter(b => String(b.id) !== String(bookingId));
+        rebuildBookingIndexes();
+        renderScheduleTable();
+        const queryModal = document.getElementById('queryModal');
+        if (queryModal && !queryModal.classList.contains('hidden')) {
+          renderQueryTable();
+        }
+
+        const backendRes = await sendMutationToBackend('delete', {
+          id: bookingId,
+          venue: recordVenue,
+          dateStr: recordDateStr,
+          periodIndex: recordPeriodIndex,
+          periodName: recordPeriodName,
+          borrower: recordBorrower
+        });
+
+        const failedOnServer =
+          Boolean(backendRes && backendRes.ok === false) ||
+          Boolean(backendRes && backendRes.synced && typeof backendRes.removedCount === 'number' && backendRes.removedCount <= 0);
+
+        if (failedOnServer) {
+          state.bookings = snapshotBookings;
+          localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
+          rebuildBookingIndexes();
+          renderScheduleTable();
+          if (queryModal && !queryModal.classList.contains('hidden')) {
+            renderQueryTable();
+          }
+          showAlertModal({
+            title: '取消借用失敗',
+            message: (backendRes && backendRes.error) || '雲端刪除未成功或權限不足，已還原原本借用紀錄。',
+            isError: true
+          });
+          return false;
+        }
+
+        showAlertModal({
+          title: '已取消借用',
+          message: `已釋放「${recordVenue}」${recordDateStr} ${recordPeriodName} 借用節次並更新借用登記表。`,
+          isError: false
+        });
+        return true;
+      } finally {
+        state.isSubmitting = false;
+      }
+    }
+
     async function onBookedCellClick(bookingId, venueName, dateStr, periodName, borrowerName) {
       if (state.isSubmitting) return;
 
       const booking = state.bookings.find(b => String(b.id) === String(bookingId));
       const recordVenue = normalizeVenueName(booking ? booking.venue : venueName);
-      const isAdmin = state.currentUser && state.currentUser.role === 'admin';
       const canCancel = canUserCancelBooking(booking);
 
       if (!canCancel) {
@@ -2212,37 +2324,13 @@
         return;
       }
 
-      const confirmed = await showAlertModal({
-        title: '是否取消此借用？',
-        message: `確定要取消下列借用紀錄嗎？${isAdmin ? '（管理者權限）' : '（您借用的時段）'}\n\n場地：${recordVenue}\n日期：${dateStr}\n節次：${periodName}\n借用人：${borrowerName}`,
-        isConfirm: true,
-        isError: true
+      await deleteBookingRecordById(bookingId, {
+        venue: recordVenue,
+        dateStr,
+        periodIndex: booking ? booking.periodIndex : undefined,
+        periodName,
+        borrower: borrowerName
       });
-
-      if (!confirmed) return;
-
-      state.isSubmitting = true;
-      try {
-        state.bookings = state.bookings.filter(b => String(b.id) !== String(bookingId));
-        rebuildBookingIndexes();
-        renderScheduleTable();
-
-        await sendMutationToBackend('delete', {
-          id: bookingId,
-          venue: recordVenue,
-          dateStr,
-          periodIndex: booking ? booking.periodIndex : undefined,
-          periodName
-        });
-
-        showAlertModal({
-          title: '已取消借用',
-          message: `已釋放「${recordVenue}」該借用節次並更新借用登記表。`,
-          isError: false
-        });
-      } finally {
-        state.isSubmitting = false;
-      }
     }
 
     function clearSelectedSlots() {
@@ -2271,7 +2359,7 @@
       }
     }
 
-    // ==================== 確定登記與增量寫入資料庫（含併發衝突即時回報） ====================
+    // ==================== 確定登記與增量寫入資料庫 ====================
     function handleConfirmBookingClick() {
       if (state.isSubmitting) return;
 
@@ -2384,19 +2472,16 @@
           return;
         }
 
-        // 樂觀更新 UI
         state.bookings.push(...newRecords);
         rebuildBookingIndexes();
         renderScheduleTable();
 
-        // 傳送增量 insert 請求至後端（具備 ScriptLock 原子防衝突）
         const backendRes = await sendMutationToBackend('insert', {
           venue: targetVenue,
           borrower: borrowerName,
           records: newRecords
         });
 
-        // 若多人同時搶同一節次，後端會回傳 conflicts 並同步最新狀態
         if (backendRes && backendRes.synced && backendRes.ok) {
           const conflicts = Array.isArray(backendRes.conflicts) ? backendRes.conflicts : [];
           const createdCount = typeof backendRes.createdCount === 'number'
@@ -2683,7 +2768,6 @@
       }
 
       try {
-        // 先同步最新雲端課表，避免重複送出已被他人借走的節次
         await syncAllFromGoogleSheet({ silent: true });
 
         const venueLocks = getVenueWeekendLocks(targetVenue);
@@ -2793,7 +2877,6 @@
           records: candidateRecords
         };
 
-        // 僅傳送增量 batch_create（後端由 ScriptLock 原子寫入並回傳實際寫入筆數與衝突明細）
         const resJson = await sendMutationToBackend('batch_create', batchPayload);
 
         let finalSuccessCount = candidateRecords.length;
@@ -2827,7 +2910,6 @@
           otherReasons.push(`已被占用時段：${previewConflicts}${moreSuffix}`);
         }
 
-        // 若後端回傳最新 bookings 或需要與雲端對齊，立即更新本地快取並渲染課表
         if (resJson && Array.isArray(resJson.createdRecords)) {
           for (const rec of resJson.createdRecords) {
             const norm = normalizeBookingRecord(rec);
@@ -2970,13 +3052,15 @@
         cancelBtn.textContent = '取消處理中...';
       }
 
+      const snapshotBookings = [...state.bookings];
+
       try {
         const targetIds = new Set(targetBookings.map(b => String(b.id)));
         state.bookings = state.bookings.filter(b => !targetIds.has(String(b.id)));
         rebuildBookingIndexes();
         renderScheduleTable();
 
-        await sendMutationToBackend('cancel_from_date', {
+        const backendRes = await sendMutationToBackend('cancel_from_date', {
           venue: targetVenue,
           targetDate,
           periodScope,
@@ -2984,6 +3068,19 @@
           isAdmin,
           removedCount: targetBookings.length
         });
+
+        if (backendRes && backendRes.ok === false) {
+          state.bookings = snapshotBookings;
+          localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
+          rebuildBookingIndexes();
+          renderScheduleTable();
+          showAlertModal({
+            title: '取消借用失敗',
+            message: backendRes.error || '雲端取消未成功，已還原原本借用紀錄。',
+            isError: true
+          });
+          return;
+        }
 
         showAlertModal({
           title: '已完成取消借用',
@@ -2999,7 +3096,7 @@
       }
     }
 
-    // ==================== 登記查詢視窗 ====================
+    // ==================== 登記查詢視窗（權限過濾 + 取消登記按鈕） ====================
     const QUERY_INITIAL_RENDER_LIMIT = 200;
 
     function openQueryModal() {
@@ -3027,12 +3124,32 @@
       modal.classList.remove('flex');
     }
 
+    /**
+     * 需求 3：一般使用者僅能查詢自己建立（createdBy 比對目前登入帳號 username）的借用紀錄；
+     * 管理員可查詢所有場地及所有使用者的借用紀錄。
+     */
     function getFilteredQueryBookings() {
+      if (!state.currentUser) return [];
+
+      const isAdmin = state.currentUser.role === 'admin';
+      const currentUsername = String(state.currentUser.username || '').trim().toLowerCase();
       const keyword = (document.getElementById('queryFilterInput')?.value || '').trim().toLowerCase();
       const venueMode = document.getElementById('queryVenueFilter')?.value || '__ALL__';
       const sorted = getSortedBookings();
 
       return sorted.filter(item => {
+        if (!isAdmin) {
+          const itemCreatedBy = String(item.createdBy || '').trim().toLowerCase();
+          const itemBorrower = String(item.borrower || '').trim().toLowerCase();
+          const ownsByCreator = Boolean(currentUsername && itemCreatedBy && itemCreatedBy === currentUsername);
+          const ownsLegacyWithoutCreator = Boolean(
+            !itemCreatedBy && currentUsername && itemBorrower && itemBorrower === currentUsername
+          );
+          if (!ownsByCreator && !ownsLegacyWithoutCreator) {
+            return false;
+          }
+        }
+
         const itemVenue = normalizeVenueName(item.venue);
         if (venueMode === '__CURRENT__' && itemVenue !== state.venue) {
           return false;
@@ -3050,15 +3167,30 @@
       });
     }
 
+    /**
+     * 需求 4：在查詢清單最右方顯示「取消登記」按鈕（僅限有權限取消該筆紀錄者顯示）
+     */
     function buildQueryRowHtml(item, index) {
       const venueText = normalizeVenueName(item.venue);
+      const canCancel = canUserCancelBooking(item);
+      const actionCellHtml = canCancel
+        ? `<button
+            type="button"
+            onclick="deleteBookingRecordById('${escapeHtml(item.id)}', { venue: '${escapeHtml(venueText)}', dateStr: '${escapeHtml(item.dateStr)}', periodIndex: ${Number(item.periodIndex || 0)}, periodName: '${escapeHtml(item.periodName)}', borrower: '${escapeHtml(item.borrower)}' })"
+            class="px-3 py-1.5 rounded-xl bg-apple-danger/10 hover:bg-apple-danger hover:text-white text-apple-danger font-semibold text-xs border border-apple-danger/30 transition cursor-pointer"
+          >
+            取消登記
+          </button>`
+        : `<span class="text-xs text-apple-muted">—</span>`;
+
       return `
         <tr class="hover:bg-apple-bg/60 transition">
           <td class="py-2.5 pr-3 font-medium text-apple-muted tabular-nums">${index + 1}</td>
           <td class="py-2.5 px-3 font-medium text-apple-text">${escapeHtml(venueText)}</td>
           <td class="py-2.5 px-3 font-medium text-apple-text tabular-nums">${escapeHtml(item.dateStr)}</td>
           <td class="py-2.5 px-3 text-apple-text">${escapeHtml(item.periodName)}</td>
-          <td class="py-2.5 pl-3 font-semibold text-apple-blue">${escapeHtml(item.borrower)}</td>
+          <td class="py-2.5 px-3 font-semibold text-apple-blue">${escapeHtml(item.borrower)}</td>
+          <td class="py-2.5 pl-3 text-right">${actionCellHtml}</td>
         </tr>
       `;
     }
@@ -3073,7 +3205,7 @@
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="5" class="py-8 text-center text-apple-muted">目前查無符合的借用登記時段。</td>
+            <td colspan="6" class="py-8 text-center text-apple-muted">目前查無符合的借用登記時段。</td>
           </tr>
         `;
         return;
@@ -3087,7 +3219,7 @@
         const loadMoreRow = document.createElement('tr');
         loadMoreRow.id = 'queryLoadMoreRow';
         loadMoreRow.innerHTML = `
-          <td colspan="5" class="py-3 text-center">
+          <td colspan="6" class="py-3 text-center">
             <button
               type="button"
               onclick="appendRemainingQueryRows()"
