@@ -39,7 +39,6 @@
     };
   </script>
   <style>
-    /* 蘋果風格玻璃擬態與平滑滾動 */
     body {
       background-color: #F5F5F7;
       color: #1D1D1F;
@@ -53,7 +52,6 @@
       -webkit-backdrop-filter: saturate(180%) blur(20px);
     }
 
-    /* 自訂捲軸，符合查詢視窗項次多時出現拉霸的需求 */
     .apple-scroll::-webkit-scrollbar {
       width: 8px;
       height: 8px;
@@ -70,7 +68,6 @@
       background: #AEAEB2;
     }
 
-    /* 節次格點動畫 */
     .slot-cell {
       transition: all 0.16s cubic-bezier(0.25, 0.46, 0.45, 0.94);
     }
@@ -83,7 +80,6 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-8 h-8 rounded-xl bg-apple-blue text-white flex items-center justify-center shadow-apple-sm shrink-0">
-          <!-- 房屋 SVG 圖示 -->
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />
           </svg>
@@ -93,7 +89,6 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <!-- 資料庫連線狀態指示（僅管理員登入後顯示同步狀態與手動同步按鈕；一般使用者隱藏前端顯示但保留背景連線） -->
         <button
           type="button"
           id="dbStatusBadge"
@@ -105,7 +100,6 @@
           <span id="dbStatusText" class="hidden sm:inline text-apple-text">雲端試算表已連線</span>
         </button>
 
-        <!-- 登入狀態下顯示目前使用者與登出按鈕 -->
         <div id="headerUserArea" class="hidden items-center gap-2">
           <span id="headerUserName" class="text-xs sm:text-sm text-apple-muted font-medium hidden md:inline"></span>
           <button
@@ -126,10 +120,8 @@
     <!-- ==================== 1. 登入畫面 ==================== -->
     <section id="loginView" class="min-h-[calc(100vh-8rem)] flex items-center justify-center">
       <div class="w-full max-w-md bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg p-6 sm:p-8 space-y-6">
-        <!-- 系統標題與即時時間 -->
         <div class="text-center space-y-2">
           <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-apple-blue to-blue-500 text-white shadow-apple-md mb-1">
-            <!-- 房屋 SVG 圖示 -->
             <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />
             </svg>
@@ -138,7 +130,6 @@
           <p id="liveClock" class="text-sm font-medium text-apple-muted tabular-nums">時間：載入中...</p>
         </div>
 
-        <!-- 登入表單（雲端試算表連線已寫入程式，並於開啟頁面時背景預載帳號資料以實現秒速登入） -->
         <form id="loginForm" onsubmit="handleLoginSubmit(event, 'user')" class="space-y-4">
           <div>
             <label for="loginAccount" class="block text-sm font-medium text-apple-text mb-1.5">
@@ -166,7 +157,6 @@
             />
           </div>
 
-          <!-- 登入按鈕 -->
           <button
             id="userLoginBtn"
             type="submit"
@@ -176,7 +166,6 @@
           </button>
         </form>
 
-        <!-- 底部輔助區：僅保留管理員登入 -->
         <div class="pt-4 border-t border-apple-border/60 flex items-center justify-center">
           <button
             id="adminLoginBtn"
@@ -216,8 +205,8 @@
         <div id="venueSelectionSection" class="mt-4 pt-4 border-t border-apple-border/60 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex-1 max-w-md">
-              <label for="selectVenue" class="block text-xs font-semibold text-apple-text mb-1">
-                選擇借用場地（共 14 個專科教室）
+              <label for="selectVenue" id="selectVenueLabel" class="block text-xs font-semibold text-apple-text mb-1">
+                選擇借用場地
               </label>
               <select
                 id="selectVenue"
@@ -225,11 +214,26 @@
                 class="w-full px-3.5 py-2.5 rounded-2xl bg-apple-bg/80 border border-apple-border focus:bg-white focus:border-apple-blue outline-none text-sm font-semibold text-apple-text transition"
               ></select>
             </div>
-            <div class="flex items-center gap-2.5 sm:text-right">
+            <div class="flex items-center justify-between sm:justify-end gap-2.5 flex-wrap sm:text-right">
               <div class="text-xs sm:text-sm text-apple-muted">
                 <span>目前檢視場地：</span>
                 <strong id="activeVenueLabel" class="text-apple-blue">物理實驗室</strong>
               </div>
+
+              <!-- 管理員端新增：場地開放／關閉開關（位於「目前檢視場地」右側、「批次」左側） -->
+              <button
+                id="adminVenueOpenToggleBtn"
+                type="button"
+                role="switch"
+                aria-checked="true"
+                onclick="toggleVenueOpenState()"
+                class="hidden items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-semibold border transition cursor-pointer shrink-0 active:scale-[0.98]"
+                title="切換目前檢視場地是否開放給一般使用者借用"
+              >
+                <span id="adminVenueOpenDot" class="w-2.5 h-2.5 rounded-full bg-apple-success"></span>
+                <span id="adminVenueOpenText">場地開放中</span>
+              </button>
+
               <!-- 管理員與一般使用者皆可使用的獨立「批次」按鈕 -->
               <button
                 id="openBatchRangeModalBtn"
@@ -242,11 +246,14 @@
             </div>
           </div>
 
-          <!-- 14 個場地快速切換按鈕 -->
-          <div id="venueQuickButtons" class="flex flex-wrap gap-1.5" role="group" aria-label="14 個專科教室快速選擇"></div>
+          <!-- 場地快速切換按鈕 -->
+          <div id="venueQuickButtons" class="flex flex-wrap gap-1.5" role="group" aria-label="專科教室快速選擇"></div>
+
+          <!-- 無開放場地或已關閉場地提示橫幅 -->
+          <div id="venueAvailabilityNotice" class="hidden px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-900 font-medium"></div>
         </div>
 
-        <!-- 管理員週末鎖定控制列（僅管理者登入時顯示，可鎖定/解鎖目前選定場地的星期六、星期日並同步至使用者介面） -->
+        <!-- 管理員週末鎖定控制列（僅管理者登入時顯示） -->
         <div id="adminWeekendLockBar" class="hidden mt-4 pt-4 border-t border-apple-border/60 flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50/70 px-4 py-3 rounded-2xl border border-amber-200/80">
           <div class="text-xs sm:text-sm">
             <span class="font-semibold text-amber-950">週末時段鎖定控制（<span id="lockVenueNameSpan">物理實驗室</span>）：</span>
@@ -274,7 +281,7 @@
           </div>
         </div>
 
-        <!-- 3~6. 年份選擇 / 月份選擇 / 第幾週選擇 / 日期區間顯示 -->
+        <!-- 年份選擇 / 月份選擇 / 第幾週選擇 / 日期區間顯示 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-5 pt-5 border-t border-apple-border/60">
           <div>
             <label for="selectYear" class="block text-xs font-medium text-apple-muted mb-1">年份</label>
@@ -337,9 +344,8 @@
         </div>
       </div>
 
-      <!-- 7. 原有借用行事曆及其他功能 -->
+      <!-- 借用行事曆 -->
       <div class="bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-sm overflow-hidden">
-        <!-- 圖例說明 -->
         <div class="px-4 sm:px-6 py-3.5 bg-gray-50/80 border-b border-apple-border/70 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div class="flex flex-wrap items-center gap-4">
             <span class="inline-flex items-center gap-1.5">
@@ -366,22 +372,17 @@
           <span class="text-apple-muted">完整展開課表（小螢幕可左右捲動）</span>
         </div>
 
-        <!-- 表格容器 -->
         <div class="w-full overflow-x-auto apple-scroll">
           <table class="w-full min-w-[820px] border-collapse text-center">
             <thead>
-              <tr id="scheduleTableHead" class="bg-gray-100/90 border-b border-apple-border text-xs sm:text-sm font-semibold text-apple-text">
-                <!-- 由 JS 動態產生時段、節次、時間與星期日至星期六日期 -->
-              </tr>
+              <tr id="scheduleTableHead" class="bg-gray-100/90 border-b border-apple-border text-xs sm:text-sm font-semibold text-apple-text"></tr>
             </thead>
-            <tbody id="scheduleTableBody" class="divide-y divide-apple-border/60 text-xs sm:text-sm">
-              <!-- 由 JS 動態產生第一節至第八節 -->
-            </tbody>
+            <tbody id="scheduleTableBody" class="divide-y divide-apple-border/60 text-xs sm:text-sm"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- 借用表下方：從日期取消借用區塊（僅取消目前場地所選擇的日期與節次） -->
+      <!-- 從日期取消借用區塊 -->
       <div class="bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-sm p-4 sm:p-6">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div class="space-y-1">
@@ -435,7 +436,7 @@
         </div>
       </div>
 
-      <!-- 底部操作按鈕列（確定登記 / 登記查詢 / 登出） -->
+      <!-- 底部操作按鈕列 -->
       <div class="bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-sm p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <button
@@ -467,7 +468,7 @@
     </section>
   </main>
 
-  <!-- ==================== 3. 通用提示 / 警告 / 確認彈窗（最高層級 z-[90]） ==================== -->
+  <!-- ==================== 3. 通用提示 / 警告 / 確認彈窗 ==================== -->
   <div id="alertModal" role="dialog" aria-modal="true" aria-labelledby="alertTitle" class="fixed inset-0 z-[90] hidden items-center justify-center p-4 bg-black/45 backdrop-blur-xs">
     <div class="w-full max-w-sm bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg p-6 space-y-4">
       <div class="space-y-1.5 text-center">
@@ -536,7 +537,7 @@
     </div>
   </div>
 
-  <!-- ==================== 5. 登記查詢彈窗（項次多時出現拉霸，支援場地篩選與取消登記） ==================== -->
+  <!-- ==================== 5. 登記查詢彈窗 ==================== -->
   <div id="queryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/35 backdrop-blur-xs">
     <div class="w-full max-w-4xl bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg overflow-hidden flex flex-col max-h-[85vh]">
       <div class="px-6 py-4 border-b border-apple-border/70 flex items-center justify-between">
@@ -554,7 +555,6 @@
         </button>
       </div>
 
-      <!-- 查詢篩選列（場地篩選 + 關鍵字搜尋） -->
       <div class="px-6 py-3 bg-gray-50/70 border-b border-apple-border/60 flex flex-col sm:flex-row gap-2.5">
         <select
           id="queryVenueFilter"
@@ -571,7 +571,6 @@
         <span id="queryCountBadge" class="self-center text-xs font-medium text-apple-muted shrink-0">共 0 筆</span>
       </div>
 
-      <!-- 可滾動清單區（拉霸） -->
       <div class="flex-1 overflow-y-auto apple-scroll px-6 py-3">
         <table class="w-full text-left border-collapse text-xs sm:text-sm">
           <thead class="sticky top-0 bg-apple-card border-b border-apple-border text-apple-muted">
@@ -584,9 +583,7 @@
               <th class="py-2.5 pl-3 font-semibold text-right">操作</th>
             </tr>
           </thead>
-          <tbody id="queryTableBody" class="divide-y divide-apple-border/50">
-            <!-- 由 JS 動態填入 -->
-          </tbody>
+          <tbody id="queryTableBody" class="divide-y divide-apple-border/50"></tbody>
         </table>
       </div>
 
@@ -602,7 +599,7 @@
     </div>
   </div>
 
-  <!-- ==================== 6. 區間批次借用彈出視窗（管理員 / 一般使用者） ==================== -->
+  <!-- ==================== 6. 區間批次借用彈出視窗 ==================== -->
   <div id="batchRangeModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/35 backdrop-blur-xs">
     <div class="w-full max-w-2xl bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg overflow-hidden flex flex-col max-h-[90vh]">
       <div class="px-6 py-4 border-b border-apple-border/70 flex items-center justify-between">
@@ -625,7 +622,6 @@
       </div>
 
       <div class="p-6 overflow-y-auto apple-scroll space-y-5 text-xs sm:text-sm">
-        <!-- 借用人設定：僅管理員顯示輸入框，一般使用者自動帶入目前登入者姓名 -->
         <div id="batchAdminBorrowerSection" class="hidden bg-apple-bg/70 p-4 rounded-2xl border border-apple-border/70">
           <label for="batchBorrowerInput" class="block font-semibold text-apple-text mb-1.5">
             借用人姓名（必填）
@@ -643,7 +639,6 @@
           <strong id="batchCurrentUserBorrowerLabel" class="text-apple-blue"></strong>
         </div>
 
-        <!-- 年份及區間選擇 -->
         <div class="space-y-3">
           <div class="font-semibold text-apple-text">年份與週次區間（每週星期日至星期六）</div>
           <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
@@ -705,7 +700,6 @@
           </div>
         </div>
 
-        <!-- 星期複選 -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <span class="font-semibold text-apple-text">星期選擇（至少勾選一項）</span>
@@ -714,12 +708,9 @@
               <button type="button" onclick="setAllBatchWeekdays(false)" class="text-apple-muted hover:underline">全不選</button>
             </div>
           </div>
-          <div id="batchWeekdayCheckboxes" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <!-- 由 JS 產生星期日至星期六 -->
-          </div>
+          <div id="batchWeekdayCheckboxes" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
         </div>
 
-        <!-- 節次複選 -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <span class="font-semibold text-apple-text">節次選擇（至少勾選一節）</span>
@@ -728,9 +719,7 @@
               <button type="button" onclick="setAllBatchPeriods(false)" class="text-apple-muted hover:underline">全不選</button>
             </div>
           </div>
-          <div id="batchPeriodCheckboxes" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <!-- 由 JS 產生第一節至第八節 -->
-          </div>
+          <div id="batchPeriodCheckboxes" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
         </div>
       </div>
 
@@ -761,9 +750,7 @@
         <h3 id="batchResultTitle" class="text-lg font-bold text-apple-text">批次登記結果</h3>
         <p id="batchResultSubtitle" class="text-xs text-apple-muted mt-0.5"></p>
       </div>
-      <div id="batchResultBody" class="space-y-2 text-xs sm:text-sm text-apple-text bg-apple-bg/70 p-4 rounded-2xl border border-apple-border/60">
-        <!-- 由 JS 填入統計結果 -->
-      </div>
+      <div id="batchResultBody" class="space-y-2 text-xs sm:text-sm text-apple-text bg-apple-bg/70 p-4 rounded-2xl border border-apple-border/60"></div>
       <div class="flex justify-end pt-1">
         <button
           type="button"
@@ -779,21 +766,13 @@
   <script>
     /**
      * =========================================================================
-     * 南崁高中專科教室借用系統 - 效能與高併發優化版（四項需求修正版）
-     * -------------------------------------------------------------------------
-     * 1. 一般使用者登入後隱藏右上方雲端試算表狀態與手動同步按鈕，管理員維持顯示；
-     *    背景同步、快取更新與雲端資料連線維持運作。
-     * 2. 加快管理員鎖定星期六/星期日速度：前端樂觀更新 + 僅更新異動場地與星期
-     *    + 後端寫入失敗立即還原狀態並提示。
-     * 3. 登記查詢權限：一般使用者僅能查詢自己建立（createdBy 比對登入帳號，
-     *    並兼顧舊紀錄相容）的借用紀錄，不受場地或關鍵字篩選影響；管理員維持全部查詢。
-     * 4. 登記查詢清單最右方增加「取消登記」按鈕，沿用既有確認、刪除與還原機制。
+     * 南崁高中專科教室借用系統 - 含各場地獨立開放／關閉開關完整版
      * =========================================================================
      */
 
     const DEFAULT_SHEET_CONFIG = {
       spreadsheetId: '1b3Am4xRLWZP-hy-atm_toxyE6A1iIxF9h8D-dXq-G20',
-      webAppUrl: 'https://script.google.com/macros/s/AKfycbwQnTkWyymQXLn6RCnlK5vaW4OeZ8tTFeJ7bPXvPEZobThZbrrfSZ95f28erdzHlC65ng/exec'
+      webAppUrl: 'https://script.google.com/macros/s/AKfycbzotpAFibxuzBPfSeHJxH7rEmk4DNrdMAol8P9O7csh9iBwORw_sT0fjuIFd2e-57jHZg/exec'
     };
 
     const TAIWAN_TIME_ZONE = 'Asia/Taipei';
@@ -824,6 +803,7 @@
       BOOKINGS: 'nankan_venue_bookings_v1',
       SHEET_CONFIG: 'nankan_venue_sheet_config_v1',
       WEEKEND_LOCKS: 'nankan_venue_weekend_locks_v1',
+      VENUE_OPEN_MAP: 'nankan_venue_open_map_v1',
       ACTIVE_VENUE: 'nankan_venue_active_v1',
       LAST_SYNC_TS: 'nankan_venue_last_sync_v1',
       LEGACY_ACCOUNTS: 'cooking_room_accounts_v1',
@@ -843,6 +823,65 @@
         map[v] = { sunday: false, saturday: false };
       });
       return map;
+    }
+
+    /**
+     * 所有場地預設開放狀態皆為「開啟」（true）
+     */
+    function createDefaultVenueOpenMap() {
+      const map = {};
+      VENUES.forEach(v => {
+        map[v] = true;
+      });
+      return map;
+    }
+
+    function normalizeVenueOpenMap(rawMap) {
+      const map = createDefaultVenueOpenMap();
+      if (!rawMap || typeof rawMap !== 'object') {
+        return map;
+      }
+      VENUES.forEach(v => {
+        if (Object.prototype.hasOwnProperty.call(rawMap, v)) {
+          map[v] = Boolean(rawMap[v]);
+        } else {
+          const compactTarget = v.replace(/\s+/g, '');
+          for (const key of Object.keys(rawMap)) {
+            if (String(key).replace(/\s+/g, '') === compactTarget) {
+              map[v] = Boolean(rawMap[key]);
+              break;
+            }
+          }
+        }
+      });
+      return map;
+    }
+
+    function isVenueOpen(venueName) {
+      const v = normalizeVenueName(venueName);
+      if (!state.venueOpenByVenue || typeof state.venueOpenByVenue !== 'object') {
+        return true;
+      }
+      if (!Object.prototype.hasOwnProperty.call(state.venueOpenByVenue, v)) {
+        return true;
+      }
+      return Boolean(state.venueOpenByVenue[v]);
+    }
+
+    function getOpenVenues() {
+      return VENUES.filter(v => isVenueOpen(v));
+    }
+
+    /**
+     * 依目前登入身分取得可用場地清單：
+     * - 管理員（admin）：可檢視與切換全部 14 個場地
+     * - 一般使用者（user）：僅能看到「開放中（true）」的場地
+     */
+    function getAccessibleVenues() {
+      if (state.currentUser && state.currentUser.role === 'admin') {
+        return [...VENUES];
+      }
+      return getOpenVenues();
     }
 
     const PERIODS = [
@@ -946,7 +985,6 @@
     const initTw = getTaiwanNowParts();
     const initWeekInfo = findWeekForTaiwanDate(initTw);
 
-    // 系統執行期狀態
     let state = {
       currentUser: null,
       venue: DEFAULT_VENUE,
@@ -957,6 +995,7 @@
       isSubmitting: false,
       batchSubmitting: false,
       isSyncing: false,
+      isTogglingVenueOpen: false,
       hasInitialCloudSync: false,
       selectedSlots: [],
       accounts: [],
@@ -964,10 +1003,10 @@
       bookingLookup: new Map(),
       sortedBookingsCache: null,
       weekendLocksByVenue: createDefaultWeekendLocksByVenue(),
+      venueOpenByVenue: createDefaultVenueOpenMap(),
       sheetConfig: { ...DEFAULT_SHEET_CONFIG }
     };
 
-    // 請求去重與背景輪詢計時器
     let activeSyncPromise = null;
     let autoSyncTimerId = null;
 
@@ -979,9 +1018,6 @@
       return matched || DEFAULT_VENUE;
     }
 
-    /**
-     * 將資料庫回傳的各種日期格式（YYYY-MM-DD、YYYY/M/D、YYYY-M-D、ISO 時間字串）統一轉為 YYYY-MM-DD
-     */
     function normalizeDateStr(rawDate) {
       if (rawDate === null || rawDate === undefined) return '';
       const str = String(rawDate).trim();
@@ -1010,9 +1046,6 @@
       return str;
     }
 
-    /**
-     * 將資料庫回傳的節次（數字 1~8、字串 '1'~'8' 或 '第一節'~'第八節'）統一轉為 1~8
-     */
     function normalizePeriodIndex(rawIndex, rawName = '') {
       const directNum = Number(rawIndex);
       if (Number.isInteger(directNum) && directNum >= 1 && directNum <= 8) {
@@ -1121,15 +1154,93 @@
       return sorted;
     }
 
+    /**
+     * 檢查並同步使用者端目前選取的場地是否仍開放：
+     * - 若原本正在使用的場地被管理員關閉，自動切換到其他仍開放的場地，清除該已關閉場地的暫存選取並提示使用者。
+     * - 若没有任何開放場地，顯示清楚提示並避免畫面錯誤。
+     */
+    async function enforceUserAccessibleVenue({ notifyIfClosed = true } = {}) {
+      if (!state.currentUser || state.currentUser.role === 'admin') {
+        initVenueSelectors();
+        syncVenueLabels();
+        syncVenueOpenToggleUI();
+        return true;
+      }
+
+      const previousVenue = normalizeVenueName(state.venue);
+      const openVenues = getOpenVenues();
+      const currentIsOpen = isVenueOpen(previousVenue);
+
+      if (!currentIsOpen) {
+        state.selectedSlots = state.selectedSlots.filter(
+          s => normalizeVenueName(s.venue) !== previousVenue
+        );
+
+        if (openVenues.length > 0) {
+          const nextVenue = openVenues.includes(DEFAULT_VENUE) ? DEFAULT_VENUE : openVenues[0];
+          state.venue = nextVenue;
+          localStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, state.venue);
+          initVenueSelectors();
+          syncVenueLabels();
+          syncVenueOpenToggleUI();
+          renderScheduleTable();
+
+          if (notifyIfClosed) {
+            await showAlertModal({
+              title: '場地已關閉並自動切換',
+              message: `管理員已將「${previousVenue}」設為關閉，系統已為您自動切換至開放中的「${nextVenue}」，並停止新增「${previousVenue}」的借用紀錄。`,
+              isError: true
+            });
+          }
+          return true;
+        } else {
+          state.selectedSlots = [];
+          initVenueSelectors();
+          syncVenueLabels();
+          syncVenueOpenToggleUI();
+          renderScheduleTable();
+
+          if (notifyIfClosed) {
+            await showAlertModal({
+              title: '目前無開放場地',
+              message: `「${previousVenue}」已被管理員關閉，且目前系統內沒有任何開放借用的場地，請稍後再試或聯繫管理員。`,
+              isError: true
+            });
+          }
+          return false;
+        }
+      }
+
+      initVenueSelectors();
+      syncVenueLabels();
+      syncVenueOpenToggleUI();
+      return openVenues.length > 0;
+    }
+
     function initializeSessionDefaults({ resetVenueToDefault = true } = {}) {
       const twNow = getTaiwanNowParts();
       const weekInfo = findWeekForTaiwanDate(twNow);
+      const isAdmin = state.currentUser && state.currentUser.role === 'admin';
 
       if (resetVenueToDefault) {
-        state.venue = DEFAULT_VENUE;
-        localStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, DEFAULT_VENUE);
+        if (isAdmin) {
+          state.venue = DEFAULT_VENUE;
+        } else {
+          const openVenues = getOpenVenues();
+          state.venue = openVenues.includes(DEFAULT_VENUE)
+            ? DEFAULT_VENUE
+            : (openVenues[0] || DEFAULT_VENUE);
+        }
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, state.venue);
       } else {
         state.venue = normalizeVenueName(state.venue);
+        if (!isAdmin && !isVenueOpen(state.venue)) {
+          const openVenues = getOpenVenues();
+          state.venue = openVenues.includes(DEFAULT_VENUE)
+            ? DEFAULT_VENUE
+            : (openVenues[0] || DEFAULT_VENUE);
+          localStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, state.venue);
+        }
       }
 
       state.year = weekInfo.year;
@@ -1147,11 +1258,11 @@
       }
 
       syncVenueLabels();
+      syncVenueOpenToggleUI();
       syncWeekendLockUI();
       renderScheduleTable();
     }
 
-    // ==================== 網路請求逾時包裝 ====================
     async function fetchWithTimeout(url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
       const controller = new AbortController();
       const timerId = setTimeout(() => controller.abort(), timeoutMs);
@@ -1165,7 +1276,6 @@
       }
     }
 
-    // ==================== 初始化 ====================
     window.addEventListener('DOMContentLoaded', () => {
       initStorageData();
       initBatchModalControls();
@@ -1174,7 +1284,6 @@
       updateDbStatusIndicator();
       showView('login');
 
-      // 鍵盤 Escape 快捷關閉彈窗
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
           closeAdminBorrowerModal();
@@ -1184,7 +1293,6 @@
         }
       });
 
-      // 非阻塞背景預載雲端帳號與最新課表，讓使用者開啟網頁即可秒速登入
       syncAllFromGoogleSheet({ silent: true });
       startAutoBackgroundSync();
     });
@@ -1193,7 +1301,7 @@
       if (autoSyncTimerId) clearInterval(autoSyncTimerId);
       autoSyncTimerId = setInterval(() => {
         if (document.visibilityState === 'visible' && state.currentUser && !state.isSubmitting && !state.batchSubmitting) {
-          syncAllFromGoogleSheet({ silent: true });
+          syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
         }
       }, AUTO_SYNC_INTERVAL_MS);
     }
@@ -1210,25 +1318,44 @@
       const selectEl = document.getElementById('selectVenue');
       const quickBtnWrap = document.getElementById('venueQuickButtons');
       const queryVenueFilter = document.getElementById('queryVenueFilter');
+      const selectVenueLabel = document.getElementById('selectVenueLabel');
+      const isAdmin = Boolean(state.currentUser && state.currentUser.role === 'admin');
+      const accessibleVenues = getAccessibleVenues();
+
+      if (selectVenueLabel) {
+        selectVenueLabel.textContent = isAdmin
+          ? `選擇借用場地（共 ${VENUES.length} 個專科教室）`
+          : `選擇借用場地（目前開放 ${accessibleVenues.length} 個專科教室）`;
+      }
 
       if (selectEl) {
         selectEl.innerHTML = '';
-        VENUES.forEach((v, idx) => {
-          const opt = document.createElement('option');
-          opt.value = v;
-          opt.textContent = `${idx + 1}. ${v}`;
-          if (v === state.venue) opt.selected = true;
-          selectEl.appendChild(opt);
-        });
+        if (accessibleVenues.length === 0) {
+          const emptyOpt = document.createElement('option');
+          emptyOpt.value = '';
+          emptyOpt.textContent = '目前無開放借用的場地';
+          selectEl.appendChild(emptyOpt);
+          selectEl.disabled = true;
+        } else {
+          selectEl.disabled = false;
+          accessibleVenues.forEach((v, idx) => {
+            const opt = document.createElement('option');
+            opt.value = v;
+            const statusSuffix = isAdmin && !isVenueOpen(v) ? '（已關閉）' : '';
+            opt.textContent = `${idx + 1}. ${v}${statusSuffix}`;
+            if (v === state.venue) opt.selected = true;
+            selectEl.appendChild(opt);
+          });
+        }
       }
 
       if (quickBtnWrap) {
         quickBtnWrap.innerHTML = '';
-        VENUES.forEach(v => {
+        accessibleVenues.forEach(v => {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.dataset.venue = v;
-          btn.textContent = v;
+          btn.textContent = isAdmin && !isVenueOpen(v) ? `${v}（已關閉）` : v;
           btn.onclick = () => onVenueChange(v);
           quickBtnWrap.appendChild(btn);
         });
@@ -1238,7 +1365,7 @@
         queryVenueFilter.innerHTML = '';
         const allOpt = document.createElement('option');
         allOpt.value = '__ALL__';
-        allOpt.textContent = '全部場地（14 間專科教室）';
+        allOpt.textContent = isAdmin ? `全部場地（${VENUES.length} 間專科教室）` : '全部開放場地';
         queryVenueFilter.appendChild(allOpt);
 
         const currentOpt = document.createElement('option');
@@ -1247,7 +1374,7 @@
         currentOpt.selected = true;
         queryVenueFilter.appendChild(currentOpt);
 
-        VENUES.forEach(v => {
+        accessibleVenues.forEach(v => {
           const opt = document.createElement('option');
           opt.value = v;
           opt.textContent = v;
@@ -1261,12 +1388,19 @@
     function syncVenueQuickButtonsUI() {
       const quickBtnWrap = document.getElementById('venueQuickButtons');
       if (!quickBtnWrap) return;
+      const isAdmin = Boolean(state.currentUser && state.currentUser.role === 'admin');
       const buttons = quickBtnWrap.querySelectorAll('button[data-venue]');
       buttons.forEach(btn => {
-        const isActive = btn.dataset.venue === state.venue;
-        btn.className = isActive
-          ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-apple-blue text-white shadow-apple-sm transition'
-          : 'px-3 py-1.5 rounded-full text-xs font-medium bg-apple-bg hover:bg-gray-200/80 text-apple-text border border-apple-border/70 transition';
+        const vName = btn.dataset.venue;
+        const isActive = vName === state.venue;
+        const vOpen = isVenueOpen(vName);
+        if (isActive) {
+          btn.className = 'px-3 py-1.5 rounded-full text-xs font-semibold bg-apple-blue text-white shadow-apple-sm transition';
+        } else if (isAdmin && !vOpen) {
+          btn.className = 'px-3 py-1.5 rounded-full text-xs font-medium bg-gray-200/80 hover:bg-gray-300/80 text-gray-500 border border-gray-300 transition';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-full text-xs font-medium bg-apple-bg hover:bg-gray-200/80 text-apple-text border border-apple-border/70 transition';
+        }
       });
     }
 
@@ -1292,17 +1426,147 @@
       if (cancelVenueNameEl) cancelVenueNameEl.textContent = state.venue;
       if (adminBorrowerVenueEl) adminBorrowerVenueEl.textContent = state.venue;
       if (batchModalVenueEl) batchModalVenueEl.textContent = state.venue;
-      if (selectEl && selectEl.value !== state.venue) {
+      if (selectEl && selectEl.value !== state.venue && getAccessibleVenues().includes(state.venue)) {
         selectEl.value = state.venue;
       }
 
       syncVenueQuickButtonsUI();
     }
 
-    function onVenueChange(newVenue) {
+    /**
+     * 同步管理員端「場地開放／關閉」開關外觀與使用者端可用狀態提示
+     */
+    function syncVenueOpenToggleUI() {
+      const toggleBtn = document.getElementById('adminVenueOpenToggleBtn');
+      const dotEl = document.getElementById('adminVenueOpenDot');
+      const textEl = document.getElementById('adminVenueOpenText');
+      const noticeEl = document.getElementById('venueAvailabilityNotice');
+      const batchBtn = document.getElementById('openBatchRangeModalBtn');
+      const confirmBtn = document.getElementById('confirmBookingBtn');
+
+      const isAdmin = Boolean(state.currentUser && state.currentUser.role === 'admin');
+      const currentOpen = isVenueOpen(state.venue);
+      const openVenues = getOpenVenues();
+
+      if (toggleBtn) {
+        toggleBtn.classList.toggle('hidden', !isAdmin);
+        toggleBtn.classList.toggle('inline-flex', isAdmin);
+        toggleBtn.disabled = Boolean(state.isTogglingVenueOpen);
+        toggleBtn.setAttribute('aria-checked', String(currentOpen));
+
+        if (currentOpen) {
+          toggleBtn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-semibold bg-emerald-50 hover:bg-emerald-100/80 text-emerald-800 border border-emerald-300 transition cursor-pointer shrink-0 active:scale-[0.98] disabled:opacity-60';
+          if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-apple-success';
+          if (textEl) textEl.textContent = '場地開放中';
+        } else {
+          toggleBtn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-semibold bg-rose-50 hover:bg-rose-100/80 text-rose-800 border border-rose-300 transition cursor-pointer shrink-0 active:scale-[0.98] disabled:opacity-60';
+          if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-apple-danger';
+          if (textEl) textEl.textContent = '場地已關閉';
+        }
+      }
+
+      const canUserOperateCurrentVenue = isAdmin || (currentOpen && openVenues.length > 0);
+      if (batchBtn) batchBtn.disabled = !canUserOperateCurrentVenue;
+      if (confirmBtn) confirmBtn.disabled = !canUserOperateCurrentVenue || state.isSubmitting;
+
+      if (noticeEl) {
+        if (!isAdmin && openVenues.length === 0) {
+          noticeEl.classList.remove('hidden');
+          noticeEl.textContent = '目前系統內沒有任何開放借用的專科教室，暫停新增借用登記。';
+        } else if (!isAdmin && !currentOpen) {
+          noticeEl.classList.remove('hidden');
+          noticeEl.textContent = `「${state.venue}」目前已關閉借用，請改選其他開放中的場地。`;
+        } else if (isAdmin && !currentOpen) {
+          noticeEl.classList.remove('hidden');
+          noticeEl.textContent = `目前「${state.venue}」已設為「場地已關閉」：一般使用者選單將隱藏此場地且無法借用；既有借用紀錄仍完整保留。`;
+        } else {
+          noticeEl.classList.add('hidden');
+          noticeEl.textContent = '';
+        }
+      }
+    }
+
+    /**
+     * 管理員切換目前檢視場地的開放／關閉狀態
+     */
+    async function toggleVenueOpenState() {
+      if (!state.currentUser || state.currentUser.role !== 'admin') return;
+      if (state.isTogglingVenueOpen) return;
+
+      const targetVenue = normalizeVenueName(state.venue);
+      if (!state.venueOpenByVenue || typeof state.venueOpenByVenue !== 'object') {
+        state.venueOpenByVenue = createDefaultVenueOpenMap();
+      }
+
+      const prevOpen = isVenueOpen(targetVenue);
+      const nextOpen = !prevOpen;
+
+      state.isTogglingVenueOpen = true;
+      state.venueOpenByVenue[targetVenue] = nextOpen;
+      localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
+
+      initVenueSelectors();
+      syncVenueLabels();
+      syncVenueOpenToggleUI();
+      renderScheduleTable();
+
+      try {
+        const res = await sendMutationToBackend('venue_open', {
+          venue: targetVenue,
+          isOpen: nextOpen,
+          venueOpenByVenue: { ...state.venueOpenByVenue }
+        });
+
+        if (res && res.ok === false) {
+          state.venueOpenByVenue[targetVenue] = prevOpen;
+          localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
+          initVenueSelectors();
+          syncVenueLabels();
+          syncVenueOpenToggleUI();
+          renderScheduleTable();
+          await showAlertModal({
+            title: '儲存失敗',
+            message: res.error || `無法更新「${targetVenue}」的場地開放狀態至雲端，已恢復原本開關狀態。`,
+            isError: true
+          });
+          return;
+        }
+
+        await showAlertModal({
+          title: '儲存成功',
+          message: `已將「${targetVenue}」設定為「${nextOpen ? '場地開放中' : '場地已關閉'}」並同步至雲端。`,
+          isError: false
+        });
+      } catch (err) {
+        state.venueOpenByVenue[targetVenue] = prevOpen;
+        localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
+        initVenueSelectors();
+        syncVenueLabels();
+        syncVenueOpenToggleUI();
+        renderScheduleTable();
+        await showAlertModal({
+          title: '儲存失敗',
+          message: `同步「${targetVenue}」場地開放狀態時發生錯誤，已恢復原本開關狀態。`,
+          isError: true
+        });
+      } finally {
+        state.isTogglingVenueOpen = false;
+        syncVenueOpenToggleUI();
+      }
+    }
+
+    async function onVenueChange(newVenue) {
       const targetVenue = normalizeVenueName(newVenue);
+      const isAdmin = Boolean(state.currentUser && state.currentUser.role === 'admin');
+
+      if (!isAdmin && !isVenueOpen(targetVenue)) {
+        await enforceUserAccessibleVenue({ notifyIfClosed: true });
+        return;
+      }
+
       if (targetVenue === state.venue) {
         syncVenueLabels();
+        syncVenueOpenToggleUI();
         syncWeekendLockUI();
         renderScheduleTable();
         return;
@@ -1313,6 +1577,7 @@
       localStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, state.venue);
 
       syncVenueLabels();
+      syncVenueOpenToggleUI();
       syncWeekendLockUI();
       renderScheduleTable();
     }
@@ -1402,12 +1667,17 @@
           DEFAULT_VENUE
         );
         localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
+
+        const rawOpenMap = localStorage.getItem(STORAGE_KEYS.VENUE_OPEN_MAP);
+        state.venueOpenByVenue = normalizeVenueOpenMap(rawOpenMap ? JSON.parse(rawOpenMap) : null);
+        localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
       } catch (err) {
         console.error('初始化儲存資料失敗：', err);
         state.venue = DEFAULT_VENUE;
         state.accounts = [...DEFAULT_ACCOUNTS];
         state.bookings = [];
         state.weekendLocksByVenue = createDefaultWeekendLocksByVenue();
+        state.venueOpenByVenue = createDefaultVenueOpenMap();
         state.sheetConfig = { ...DEFAULT_SHEET_CONFIG };
         rebuildBookingIndexes();
       }
@@ -1421,6 +1691,14 @@
           renderScheduleTable();
         } catch (e) {
           console.error('同步週末鎖定狀態失敗：', e);
+        }
+      } else if (event.key === STORAGE_KEYS.VENUE_OPEN_MAP && event.newValue) {
+        try {
+          state.venueOpenByVenue = normalizeVenueOpenMap(JSON.parse(event.newValue));
+          enforceUserAccessibleVenue({ notifyIfClosed: true });
+          renderScheduleTable();
+        } catch (e) {
+          console.error('同步場地開放狀態失敗：', e);
         }
       } else if (event.key === STORAGE_KEYS.BOOKINGS && event.newValue) {
         try {
@@ -1438,14 +1716,6 @@
       }
     });
 
-    function getSeedBookings() {
-      return [
-        { id: 'seed-1', venue: '物理實驗室', dateStr: '2026-12-08', periodIndex: 1, periodName: '第一節', borrower: '王小明', createdBy: '111', createdAt: '2026-12-01T08:30:00+08:00' },
-        { id: 'seed-2', venue: '化學實驗室', dateStr: '2026-12-08', periodIndex: 1, periodName: '第一節', borrower: '林美華', createdBy: 'ADMIN', createdAt: '2026-12-01T09:15:00+08:00' },
-        { id: 'seed-3', venue: '烹飪教室', dateStr: '2026-12-04', periodIndex: 5, periodName: '第五節', borrower: '張志豪', createdBy: '111', createdAt: '2026-11-27T10:00:00+08:00' }
-      ];
-    }
-
     function startClock() {
       const updateTime = () => {
         const tw = getTaiwanNowParts();
@@ -1460,10 +1730,6 @@
       setInterval(updateTime, 15000);
     }
 
-    /**
-     * 需求 1：僅管理員（admin）登入後顯示右上方雲端試算表狀態及手動同步按鈕；
-     * 一般使用者（user）與登出狀態皆隱藏前端顯示，但保留背景同步、快取與資料連線。
-     */
     function updateDbStatusIndicator(statusMode = 'ready') {
       const badge = document.getElementById('dbStatusBadge');
       const dot = document.getElementById('dbStatusDot');
@@ -1493,7 +1759,7 @@
 
     async function manualRefreshFromCloud() {
       if (state.isSyncing) return;
-      const res = await syncAllFromGoogleSheet({ force: true });
+      const res = await syncAllFromGoogleSheet({ force: true, fresh: true, checkClosedVenue: true });
       if (res.synced) {
         showAlertModal({
           title: '同步完成',
@@ -1531,9 +1797,10 @@
 
         const isAdmin = state.currentUser && state.currentUser.role === 'admin';
         syncVenueLabels();
+        syncVenueOpenToggleUI();
 
         document.getElementById('bookingSubheading').textContent = isAdmin
-          ? '管理者模式：多選節次已預設開啟，可跨日期與節次點選、使用「批次」區間登記、鎖定/解鎖各場地星期六與星期日，或取消任何場地的借用。'
+          ? '管理者模式：可切換各場地開放/關閉開關、鎖定/解鎖週末時段、使用「批次」區間登記，或取消任何場地的借用。'
           : '多選節次已預設開啟：可跨日期與節次點選或使用「批次」區間登記（過去日期節次已鎖定）；點選節次後按「確定登記」送出。';
 
         const adminLockBar = document.getElementById('adminWeekendLockBar');
@@ -1555,7 +1822,6 @@
       }
     }
 
-    // ==================== 管理者鎖定/解鎖目前場地星期六與星期日（樂觀更新 + 增量寫入 + 失敗還原） ====================
     function syncWeekendLockUI() {
       const sunCheckbox = document.getElementById('lockSundayCheckbox');
       const satCheckbox = document.getElementById('lockSaturdayCheckbox');
@@ -1576,7 +1842,6 @@
       const prevValue = Boolean(state.weekendLocksByVenue[targetVenue][dayKey]);
       const nextValue = Boolean(isLocked);
 
-      // 1. 前端樂觀更新：立即更新狀態、快取與課表，不等待網路往返
       state.weekendLocksByVenue[targetVenue][dayKey] = nextValue;
       localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
 
@@ -1592,7 +1857,6 @@
       syncWeekendLockUI();
       renderScheduleTable();
 
-      // 2. 背景增量寫入單一場地與單一星期設定至 GAS 後端
       const res = await sendMutationToBackend('weekend_lock', {
         venue: targetVenue,
         weekdayKey: dayKey,
@@ -1603,7 +1867,6 @@
         }
       });
 
-      // 3. 若後端明確回傳寫入失敗，立即還原前端狀態並顯示錯誤提醒
       if (res && res.ok === false) {
         state.weekendLocksByVenue[targetVenue][dayKey] = prevValue;
         if (removedSelectedSlots.length > 0) {
@@ -1620,7 +1883,6 @@
       }
     }
 
-    // ==================== 登入與權限驗證 ====================
     function findMatchedAccount(accountVal, passwordVal, requiredRole) {
       return state.accounts.find(
         acc =>
@@ -1718,9 +1980,6 @@
       showView('login');
     }
 
-    /**
-     * 計算指定「年份 + 月份 + 第幾週」的完整一週日期陣列（星期日至星期六）
-     */
     function getWeekDates(year, month, weekNumber) {
       const firstOfMonth = new Date(year, month - 1, 1);
       const dayOfWeek = firstOfMonth.getDay();
@@ -1763,9 +2022,6 @@
       });
     }
 
-    /**
-     * 依指定「年份、起始月份/週次、結束月份/週次」計算完整日期區間（每週星期日至星期六）
-     */
     function computeWeekRangeDates(year, startMonth, startWeek, endMonth, endWeek) {
       const y = Number(year);
       const sMonth = Number(startMonth);
@@ -1833,11 +2089,6 @@
       return String(dateStr || '') < getTodayDateStr();
     }
 
-    /**
-     * 需求 3 & 4 權限判斷：
-     * 管理員可取消任何紀錄；一般使用者僅能取消自己建立（createdBy 比對目前登入 username）的紀錄。
-     * 兼顧舊紀錄相容：若舊紀錄無 createdBy，僅在 borrower 明確符合目前登入 username 時才視為本人。
-     */
     function canUserCancelBooking(booking) {
       if (!booking || !state.currentUser) return false;
       if (state.currentUser.role === 'admin') return true;
@@ -1851,8 +2102,8 @@
       return Boolean(borrower && borrower === currentUsername);
     }
 
-    // ==================== 雲端讀取（請求去重 + 以伺服器為唯一權威來源） ====================
-    async function syncAllFromGoogleSheet({ silent = false, force = false, fresh = false } = {}) {
+    // ==================== 雲端讀取 ====================
+    async function syncAllFromGoogleSheet({ silent = false, force = false, fresh = false, checkClosedVenue = false } = {}) {
       const webAppUrl = String(state.sheetConfig.webAppUrl || '').trim();
       const spreadsheetId = String(state.sheetConfig.spreadsheetId || '').trim();
 
@@ -1922,9 +2173,25 @@
             syncWeekendLockUI();
           }
 
+          if (data.venueOpenByVenue && typeof data.venueOpenByVenue === 'object') {
+            state.venueOpenByVenue = normalizeVenueOpenMap(data.venueOpenByVenue);
+            localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
+          }
+
           state.hasInitialCloudSync = true;
           localStorage.setItem(STORAGE_KEYS.LAST_SYNC_TS, String(Date.now()));
           updateDbStatusIndicator('ready');
+
+          if (state.currentUser) {
+            if (state.currentUser.role === 'admin') {
+              initVenueSelectors();
+              syncVenueLabels();
+              syncVenueOpenToggleUI();
+            } else {
+              await enforceUserAccessibleVenue({ notifyIfClosed: Boolean(checkClosedVenue) });
+            }
+          }
+
           renderScheduleTable();
           const queryModal = document.getElementById('queryModal');
           if (queryModal && !queryModal.classList.contains('hidden')) {
@@ -1948,6 +2215,7 @@
     async function sendMutationToBackend(actionType, payload) {
       localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
       localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
+      localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
 
       const webAppUrl = String(state.sheetConfig.webAppUrl || '').trim();
       const spreadsheetId = String(state.sheetConfig.spreadsheetId || '').trim();
@@ -2002,10 +2270,13 @@
     // ==================== 課表渲染與點選互動 ====================
     function renderScheduleTable() {
       syncVenueLabels();
+      syncVenueOpenToggleUI();
       const weekDates = getWeekDates(state.year, state.month, state.week);
       const sundayObj = weekDates.find(d => d.weekdayKey === 'sunday') || weekDates[0];
       const saturdayObj = weekDates.find(d => d.weekdayKey === 'saturday') || weekDates[weekDates.length - 1];
       const venueLocks = getVenueWeekendLocks(state.venue);
+      const isAdmin = Boolean(state.currentUser && state.currentUser.role === 'admin');
+      const currentOpen = isAdmin || isVenueOpen(state.venue);
 
       const cancelDateInput = document.getElementById('cancelFromDateInput');
       if (cancelDateInput && !cancelDateInput.value) {
@@ -2040,7 +2311,6 @@
       `;
 
       const tbody = document.getElementById('scheduleTableBody');
-      const isAdmin = state.currentUser && state.currentUser.role === 'admin';
 
       tbody.innerHTML = PERIODS.map(period => {
         const rowDividerClass = period.index === 4 ? 'border-b-2 border-apple-text/30' : '';
@@ -2104,6 +2374,21 @@
               `;
             }
 
+            if (!currentOpen) {
+              return `
+                <td class="p-1.5 border-r border-apple-border/60 last:border-r-0 align-middle bg-gray-100/60">
+                  <button
+                    type="button"
+                    onclick="onClosedVenueCellClick('${day.rocDateStr}', '${day.weekdayLabel}', '${period.name}')"
+                    class="slot-cell w-full min-h-[58px] px-2 py-1.5 rounded-xl bg-gray-100 border border-gray-300 text-gray-500 flex flex-col items-center justify-center gap-0.5 cursor-not-allowed"
+                  >
+                    <span class="text-[10px] font-bold">場地關閉</span>
+                    <span class="text-[11px] font-medium">暫停借用</span>
+                  </button>
+                </td>
+              `;
+            }
+
             const selectedClasses = isSelected
               ? 'bg-apple-blue text-white border-apple-blue shadow-apple-sm scale-[0.98]'
               : 'bg-white hover:bg-apple-blue/8 text-apple-text border-apple-border/80 hover:border-apple-blue/50';
@@ -2143,6 +2428,14 @@
       }).join('');
 
       updateSelectedSlotsBar();
+    }
+
+    function onClosedVenueCellClick(rocDateStr, weekdayLabel, periodName) {
+      showAlertModal({
+        title: `${state.venue}已關閉借用`,
+        message: `場地：${state.venue}\n日期：${rocDateStr}（${weekdayLabel}）\n節次：${periodName}\n\n此場地目前未開放借用，無法新增借用紀錄。`,
+        isError: true
+      });
     }
 
     function onWeekendLockedCellClick(weekdayLabel, rocDateStr, periodName) {
@@ -2185,7 +2478,15 @@
       );
     }
 
-    function onAvailableCellClick(dateStr, rocDateStr, weekdayLabel, weekdayKey, periodIndex, periodName) {
+    async function onAvailableCellClick(dateStr, rocDateStr, weekdayLabel, weekdayKey, periodIndex, periodName) {
+      const isAdmin = Boolean(state.currentUser && state.currentUser.role === 'admin');
+      if (!isAdmin) {
+        await syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
+        if (!isVenueOpen(state.venue)) {
+          return;
+        }
+      }
+
       if (isPastDateForUser(dateStr)) {
         onPastLockedCellClick(rocDateStr, weekdayLabel, periodName);
         return;
@@ -2224,9 +2525,6 @@
       renderScheduleTable();
     }
 
-    /**
-     * 取消單筆借用核心函式（供課表已借用格點與查詢清單「取消登記」按鈕共用，確保失敗時還原資料）
-     */
     async function deleteBookingRecordById(bookingId, fallbackMeta = {}) {
       if (state.isSubmitting) return false;
       const idx = state.bookings.findIndex(b => String(b.id) === String(bookingId));
@@ -2360,8 +2658,16 @@
     }
 
     // ==================== 確定登記與增量寫入資料庫 ====================
-    function handleConfirmBookingClick() {
+    async function handleConfirmBookingClick() {
       if (state.isSubmitting) return;
+
+      const isAdmin = Boolean(state.currentUser && state.currentUser.role === 'admin');
+      if (!isAdmin) {
+        await syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
+        if (!isVenueOpen(state.venue)) {
+          return;
+        }
+      }
 
       const currentVenueSlots = state.selectedSlots.filter(
         s => normalizeVenueName(s.venue) === state.venue
@@ -2376,7 +2682,6 @@
         return;
       }
 
-      const isAdmin = state.currentUser && state.currentUser.role === 'admin';
       if (isAdmin) {
         document.getElementById('adminBorrowerInput').value = '';
         document.getElementById('adminBorrowerVenueLabel').textContent = state.venue;
@@ -2422,9 +2727,20 @@
       }
 
       try {
+        const isAdminActor = Boolean(state.currentUser && state.currentUser.role === 'admin');
+        const targetVenue = normalizeVenueName(state.venue);
+
+        if (!isAdminActor) {
+          await syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
+          if (!isVenueOpen(targetVenue)) {
+            state.selectedSlots = state.selectedSlots.filter(s => normalizeVenueName(s.venue) !== targetVenue);
+            renderScheduleTable();
+            return;
+          }
+        }
+
         const newRecords = [];
         const skippedPastSlots = [];
-        const targetVenue = normalizeVenueName(state.venue);
         const slotsToRegister = state.selectedSlots.filter(
           s => normalizeVenueName(s.venue) === targetVenue
         );
@@ -2472,15 +2788,30 @@
           return;
         }
 
-        state.bookings.push(...newRecords);
-        rebuildBookingIndexes();
-        renderScheduleTable();
-
         const backendRes = await sendMutationToBackend('insert', {
           venue: targetVenue,
           borrower: borrowerName,
           records: newRecords
         });
+
+        if (backendRes && backendRes.ok === false) {
+          if (backendRes.venueClosed && !isAdminActor) {
+            state.venueOpenByVenue[targetVenue] = false;
+            localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
+            await enforceUserAccessibleVenue({ notifyIfClosed: true });
+            return;
+          }
+          showAlertModal({
+            title: '無法完成登記',
+            message: backendRes.error || `「${targetVenue}」目前無法新增借用紀錄。`,
+            isError: true
+          });
+          return;
+        }
+
+        state.bookings.push(...newRecords);
+        rebuildBookingIndexes();
+        renderScheduleTable();
 
         if (backendRes && backendRes.synced && backendRes.ok) {
           const conflicts = Array.isArray(backendRes.conflicts) ? backendRes.conflicts : [];
@@ -2519,8 +2850,10 @@
         });
       } finally {
         state.isSubmitting = false;
-        if (confirmBtn) {
-          confirmBtn.disabled = false;
+        syncVenueOpenToggleUI();
+        if (confirmBtn && !confirmBtn.disabled) {
+          confirmBtn.textContent = '確定登記';
+        } else if (confirmBtn) {
           confirmBtn.textContent = '確定登記';
         }
       }
@@ -2592,9 +2925,17 @@
       }
     }
 
-    function openBatchRangeModal() {
+    async function openBatchRangeModal() {
       if (!state.currentUser) return;
       const isAdmin = state.currentUser.role === 'admin';
+
+      if (!isAdmin) {
+        await syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
+        if (!isVenueOpen(state.venue)) {
+          return;
+        }
+      }
+
       const targetVenue = normalizeVenueName(state.venue);
 
       document.getElementById('batchModalVenueLabel').textContent = targetVenue;
@@ -2694,6 +3035,14 @@
       const targetVenue = normalizeVenueName(state.venue);
       const actorUsername = String(state.currentUser.username || '').trim();
 
+      if (!isAdmin) {
+        await syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
+        if (!isVenueOpen(targetVenue)) {
+          closeBatchRangeModal();
+          return;
+        }
+      }
+
       let borrowerName = '';
       if (isAdmin) {
         borrowerName = (document.getElementById('batchBorrowerInput')?.value || '').trim();
@@ -2769,6 +3118,12 @@
 
       try {
         await syncAllFromGoogleSheet({ silent: true });
+
+        if (!isAdmin && !isVenueOpen(targetVenue)) {
+          closeBatchRangeModal();
+          await enforceUserAccessibleVenue({ notifyIfClosed: true });
+          return;
+        }
 
         const venueLocks = getVenueWeekendLocks(targetVenue);
         const todayStr = getTodayDateStr();
@@ -2882,6 +3237,13 @@
         let finalSuccessCount = candidateRecords.length;
         if (resJson && resJson.synced) {
           if (resJson.ok === false) {
+            if (resJson.venueClosed && !isAdmin) {
+              state.venueOpenByVenue[targetVenue] = false;
+              localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
+              closeBatchRangeModal();
+              await enforceUserAccessibleVenue({ notifyIfClosed: true });
+              return;
+            }
             otherReasons.push(resJson.error || '後端回傳寫入失敗');
             finalSuccessCount = 0;
           } else {
@@ -2991,7 +3353,7 @@
     async function confirmBatchResultModal() {
       closeBatchResultModal();
       closeBatchRangeModal();
-      await syncAllFromGoogleSheet({ force: true, silent: true });
+      await syncAllFromGoogleSheet({ force: true, silent: true, checkClosedVenue: true });
       renderScheduleTable();
     }
 
@@ -3096,7 +3458,7 @@
       }
     }
 
-    // ==================== 登記查詢視窗（權限過濾 + 取消登記按鈕） ====================
+    // ==================== 登記查詢視窗 ====================
     const QUERY_INITIAL_RENDER_LIMIT = 200;
 
     function openQueryModal() {
@@ -3124,10 +3486,6 @@
       modal.classList.remove('flex');
     }
 
-    /**
-     * 需求 3：一般使用者僅能查詢自己建立（createdBy 比對目前登入帳號 username）的借用紀錄；
-     * 管理員可查詢所有場地及所有使用者的借用紀錄。
-     */
     function getFilteredQueryBookings() {
       if (!state.currentUser) return [];
 
@@ -3167,9 +3525,6 @@
       });
     }
 
-    /**
-     * 需求 4：在查詢清單最右方顯示「取消登記」按鈕（僅限有權限取消該筆紀錄者顯示）
-     */
     function buildQueryRowHtml(item, index) {
       const venueText = normalizeVenueName(item.venue);
       const canCancel = canUserCancelBooking(item);
