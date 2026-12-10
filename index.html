@@ -772,12 +772,13 @@
 
     const DEFAULT_SHEET_CONFIG = {
       spreadsheetId: '1b3Am4xRLWZP-hy-atm_toxyE6A1iIxF9h8D-dXq-G20',
-      webAppUrl: 'https://script.google.com/macros/s/AKfycbzotpAFibxuzBPfSeHJxH7rEmk4DNrdMAol8P9O7csh9iBwORw_sT0fjuIFd2e-57jHZg/exec'
+      webAppUrl: 'https://script.google.com/macros/s/AKfycbwmb9RAsbH76JcfQPJfMETsUU4b8E0U3dIJDB-S53WAVLox0Fi6Nqca446vZt5qyoZcxw/exec'
     };
 
     const TAIWAN_TIME_ZONE = 'Asia/Taipei';
-    const REQUEST_TIMEOUT_MS = 12000;
+    const REQUEST_TIMEOUT_MS = 10000;
     const AUTO_SYNC_INTERVAL_MS = 30000;
+    const CLOSED_VENUE_CHECK_TTL_MS = 4000;
 
     const VENUES = [
       '物理實驗室',
@@ -1009,6 +1010,24 @@
 
     let activeSyncPromise = null;
     let autoSyncTimerId = null;
+    let lastClosedVenueCheckTs = 0;
+
+    /**
+     * 節流檢查最新雲端場地開放狀態，避免連續快速點選節次時重複等待網路請求
+     */
+    async function ensureFreshVenueOpenStateForUser({ force = false } = {}) {
+      if (!state.currentUser || state.currentUser.role === 'admin') return true;
+      const now = Date.now();
+      if (!force && now - lastClosedVenueCheckTs < CLOSED_VENUE_CHECK_TTL_MS) {
+        if (!isVenueOpen(state.venue)) {
+          return await enforceUserAccessibleVenue({ notifyIfClosed: true });
+        }
+        return true;
+      }
+      lastClosedVenueCheckTs = now;
+      await syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
+      return isVenueOpen(state.venue);
+    }
 
     function normalizeVenueName(rawVenue) {
       const cleaned = String(rawVenue || '').trim();
@@ -2481,8 +2500,8 @@
     async function onAvailableCellClick(dateStr, rocDateStr, weekdayLabel, weekdayKey, periodIndex, periodName) {
       const isAdmin = Boolean(state.currentUser && state.currentUser.role === 'admin');
       if (!isAdmin) {
-        await syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
-        if (!isVenueOpen(state.venue)) {
+        const stillOpen = await ensureFreshVenueOpenStateForUser({ force: false });
+        if (!stillOpen) {
           return;
         }
       }
@@ -2663,8 +2682,8 @@
 
       const isAdmin = Boolean(state.currentUser && state.currentUser.role === 'admin');
       if (!isAdmin) {
-        await syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
-        if (!isVenueOpen(state.venue)) {
+        const stillOpen = await ensureFreshVenueOpenStateForUser({ force: true });
+        if (!stillOpen) {
           return;
         }
       }
@@ -2930,8 +2949,8 @@
       const isAdmin = state.currentUser.role === 'admin';
 
       if (!isAdmin) {
-        await syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
-        if (!isVenueOpen(state.venue)) {
+        const stillOpen = await ensureFreshVenueOpenStateForUser({ force: true });
+        if (!stillOpen) {
           return;
         }
       }
