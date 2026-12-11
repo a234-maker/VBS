@@ -5,15 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>南崁高中專科教室借用系統</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Inter"', '"Noto Sans TC"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            sans: ['"Noto Sans TC"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
           },
           colors: {
             apple: {
@@ -47,9 +44,9 @@
     }
 
     .glass-nav {
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: saturate(180%) blur(20px);
-      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: saturate(180%) blur(18px);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
     }
 
     .apple-scroll::-webkit-scrollbar {
@@ -69,7 +66,7 @@
     }
 
     .slot-cell {
-      transition: all 0.16s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
     }
   </style>
 </head>
@@ -139,7 +136,7 @@
               id="loginAccount"
               type="text"
               autocomplete="username"
-              placeholder="範例：王小明"
+              placeholder="請輸入帳號或教師姓名"
               class="w-full px-4 py-3 rounded-2xl bg-apple-bg/70 border border-apple-border focus:bg-white focus:border-apple-blue focus:ring-4 focus:ring-apple-blue/15 outline-none transition text-sm sm:text-base"
             />
           </div>
@@ -152,7 +149,7 @@
               id="loginPassword"
               type="password"
               autocomplete="current-password"
-              placeholder="請輸入密碼，範例：t2021"
+              placeholder="請輸入密碼"
               class="w-full px-4 py-3 rounded-2xl bg-apple-bg/70 border border-apple-border focus:bg-white focus:border-apple-blue focus:ring-4 focus:ring-apple-blue/15 outline-none transition text-sm sm:text-base"
             />
           </div>
@@ -220,19 +217,21 @@
                 <strong id="activeVenueLabel" class="text-apple-blue">物理實驗室</strong>
               </div>
 
-              <!-- 管理員端新增：場地開放／關閉開關（位於「目前檢視場地」右側、「批次」左側） -->
-              <button
-                id="adminVenueOpenToggleBtn"
-                type="button"
-                role="switch"
-                aria-checked="true"
-                onclick="toggleVenueOpenState()"
-                class="hidden items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-semibold border transition cursor-pointer shrink-0 active:scale-[0.98]"
-                title="切換目前檢視場地是否開放給一般使用者借用"
-              >
-                <span id="adminVenueOpenDot" class="w-2.5 h-2.5 rounded-full bg-apple-success"></span>
-                <span id="adminVenueOpenText">場地開放中</span>
-              </button>
+              <!-- 管理員端：場地開放／關閉開關 -->
+              <div id="adminVenueToggleGroup" class="hidden items-center gap-2 shrink-0">
+                <button
+                  id="adminVenueOpenToggleBtn"
+                  type="button"
+                  role="switch"
+                  aria-checked="true"
+                  onclick="toggleVenueOpenState()"
+                  class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-semibold border transition cursor-pointer shrink-0 active:scale-[0.98]"
+                  title="切換目前檢視場地是否開放給一般使用者借用"
+                >
+                  <span id="adminVenueOpenDot" class="w-2.5 h-2.5 rounded-full bg-apple-success"></span>
+                  <span id="adminVenueOpenText">場地開放中</span>
+                </button>
+              </div>
 
               <!-- 管理員與一般使用者皆可使用的獨立「批次」按鈕 -->
               <button
@@ -469,7 +468,7 @@
   </main>
 
   <!-- ==================== 3. 通用提示 / 警告 / 確認彈窗 ==================== -->
-  <div id="alertModal" role="dialog" aria-modal="true" aria-labelledby="alertTitle" class="fixed inset-0 z-[90] hidden items-center justify-center p-4 bg-black/45 backdrop-blur-xs">
+  <div id="alertModal" role="dialog" aria-modal="true" aria-labelledby="alertTitle" class="fixed inset-0 z-[90] hidden items-center justify-center p-4 bg-black/45">
     <div class="w-full max-w-sm bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg p-6 space-y-4">
       <div class="space-y-1.5 text-center">
         <div id="alertIconWrap" class="mx-auto w-11 h-11 rounded-2xl bg-apple-warning/15 text-apple-warning flex items-center justify-center">
@@ -500,7 +499,7 @@
   </div>
 
   <!-- ==================== 4. 管理者輸入借用人姓名彈窗 ==================== -->
-  <div id="adminBorrowerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/35 backdrop-blur-xs">
+  <div id="adminBorrowerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/35">
     <div class="w-full max-w-md bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg p-6 space-y-4">
       <div>
         <h3 class="text-lg font-bold text-apple-text">輸入借用人姓名</h3>
@@ -538,12 +537,12 @@
   </div>
 
   <!-- ==================== 5. 登記查詢彈窗 ==================== -->
-  <div id="queryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/35 backdrop-blur-xs">
+  <div id="queryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/35">
     <div class="w-full max-w-4xl bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg overflow-hidden flex flex-col max-h-[85vh]">
       <div class="px-6 py-4 border-b border-apple-border/70 flex items-center justify-between">
         <div>
           <h3 class="text-lg font-bold text-apple-text">借用時段登記查詢</h3>
-          <p class="text-xs text-apple-muted mt-0.5">顯示已登記之場地、日期、節次與借用人（項次較多時可上下滑動拉霸）</p>
+          <p class="text-xs text-apple-muted mt-0.5">顯示已登記之場地、日期、節次與借用人（每頁顯示 50 筆，可載入更多或翻頁）</p>
         </div>
         <button
           type="button"
@@ -558,17 +557,21 @@
       <div class="px-6 py-3 bg-gray-50/70 border-b border-apple-border/60 flex flex-col sm:flex-row gap-2.5">
         <select
           id="queryVenueFilter"
-          onchange="renderQueryTable()"
+          onchange="onQueryFilterChange()"
           class="px-3.5 py-2 rounded-xl bg-white border border-apple-border focus:border-apple-blue outline-none text-xs sm:text-sm font-medium"
         ></select>
         <input
           id="queryFilterInput"
           type="text"
-          oninput="renderQueryTable()"
+          oninput="onQueryFilterChange()"
           placeholder="搜尋場地、日期、節次或借用人姓名..."
           class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-apple-border focus:border-apple-blue outline-none text-xs sm:text-sm"
         />
         <span id="queryCountBadge" class="self-center text-xs font-medium text-apple-muted shrink-0">共 0 筆</span>
+      </div>
+
+      <div id="queryLoadingBanner" class="hidden px-6 py-3 bg-apple-blue/5 border-b border-apple-blue/15 text-xs font-medium text-apple-blue">
+        載入登記資料中，請稍候...
       </div>
 
       <div class="flex-1 overflow-y-auto apple-scroll px-6 py-3">
@@ -587,6 +590,36 @@
         </table>
       </div>
 
+      <div id="queryPaginationBar" class="hidden px-6 py-2.5 border-t border-apple-border/60 bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span id="queryPageStatusText" class="text-apple-muted font-medium"></span>
+        <div class="flex items-center gap-2">
+          <button
+            id="queryLoadMoreBtn"
+            type="button"
+            onclick="loadMoreQueryRows()"
+            class="px-3.5 py-1.5 rounded-xl bg-apple-blue/10 hover:bg-apple-blue/20 text-apple-blue font-semibold transition"
+          >
+            載入更多（+50 筆）
+          </button>
+          <button
+            id="queryPrevPageBtn"
+            type="button"
+            onclick="stepQueryPage(-1)"
+            class="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 disabled:opacity-40 text-apple-text font-medium transition"
+          >
+            上一頁
+          </button>
+          <button
+            id="queryNextPageBtn"
+            type="button"
+            onclick="stepQueryPage(1)"
+            class="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 disabled:opacity-40 text-apple-text font-medium transition"
+          >
+            下一頁
+          </button>
+        </div>
+      </div>
+
       <div class="px-6 py-4 border-t border-apple-border/70 flex justify-end bg-gray-50/50">
         <button
           type="button"
@@ -600,7 +633,7 @@
   </div>
 
   <!-- ==================== 6. 區間批次借用彈出視窗 ==================== -->
-  <div id="batchRangeModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/35 backdrop-blur-xs">
+  <div id="batchRangeModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/35">
     <div class="w-full max-w-2xl bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg overflow-hidden flex flex-col max-h-[90vh]">
       <div class="px-6 py-4 border-b border-apple-border/70 flex items-center justify-between">
         <div>
@@ -744,7 +777,7 @@
   </div>
 
   <!-- ==================== 7. 批次登記結果摘要彈窗 ==================== -->
-  <div id="batchResultModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/35 backdrop-blur-xs">
+  <div id="batchResultModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/35">
     <div class="w-full max-w-md bg-apple-card rounded-3xl border border-apple-border/70 shadow-apple-lg p-6 space-y-4">
       <div>
         <h3 id="batchResultTitle" class="text-lg font-bold text-apple-text">批次登記結果</h3>
@@ -766,19 +799,21 @@
   <script>
     /**
      * =========================================================================
-     * 南崁高中專科教室借用系統 - 含各場地獨立開放／關閉開關完整版
+     * 南崁高中專科教室借用系統 - 安全性與效能全面優化版前端
+     * -------------------------------------------------------------------------
+     * 1. 登入由 GAS 後端驗證帳密並簽發 Session Token；前端不儲存帳號密碼清單。
+     * 2. 登入成功立即進入主畫面，課表與設定在背景載入；快取僅供顯示，寫入由後端驗證。
+     * 3. 場地開關立即更新畫面、背景同步狀態，成功不跳彈窗，失敗才跳錯並還原。
+     * 4. 登記查詢按下後立即顯示視窗與載入提示，初次呈現 50 筆，支援載入更多與上下頁。
+     * 5. 取消登記點擊後立即顯示確認視窗，確認後才送出，成功直接更新畫面不跳成功彈窗。
      * =========================================================================
      */
 
-    const DEFAULT_SHEET_CONFIG = {
-      spreadsheetId: '1b3Am4xRLWZP-hy-atm_toxyE6A1iIxF9h8D-dXq-G20',
-      webAppUrl: 'https://script.google.com/macros/s/AKfycbwmb9RAsbH76JcfQPJfMETsUU4b8E0U3dIJDB-S53WAVLox0Fi6Nqca446vZt5qyoZcxw/exec'
-    };
-
+    const DEFAULT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxyPMxg2gzafqr0dx3j0_70pk5d9KRhOn2KKaPR_rn3w-gcyOHot5avqe2IvAcNOC1ZMQ/exec';
     const TAIWAN_TIME_ZONE = 'Asia/Taipei';
     const REQUEST_TIMEOUT_MS = 10000;
-    const AUTO_SYNC_INTERVAL_MS = 30000;
-    const CLOSED_VENUE_CHECK_TTL_MS = 4000;
+    const AUTO_SYNC_INTERVAL_MS = 45000;
+    const QUERY_PAGE_SIZE = 50;
 
     const VENUES = [
       '物理實驗室',
@@ -800,23 +835,20 @@
     const DEFAULT_VENUE = '物理實驗室';
 
     const STORAGE_KEYS = {
-      ACCOUNTS: 'nankan_venue_accounts_v1',
-      BOOKINGS: 'nankan_venue_bookings_v1',
-      SHEET_CONFIG: 'nankan_venue_sheet_config_v1',
-      WEEKEND_LOCKS: 'nankan_venue_weekend_locks_v1',
-      VENUE_OPEN_MAP: 'nankan_venue_open_map_v1',
-      ACTIVE_VENUE: 'nankan_venue_active_v1',
-      LAST_SYNC_TS: 'nankan_venue_last_sync_v1',
-      LEGACY_ACCOUNTS: 'cooking_room_accounts_v1',
-      LEGACY_BOOKINGS: 'cooking_room_bookings_v1',
-      LEGACY_WEEKEND_LOCKS: 'cooking_room_weekend_locks_v1'
+      SESSION: 'nankan_venue_session_v2',
+      BOOKINGS: 'nankan_venue_bookings_v2',
+      WEEKEND_LOCKS: 'nankan_venue_weekend_locks_v2',
+      VENUE_OPEN_MAP: 'nankan_venue_open_map_v2',
+      ACTIVE_VENUE: 'nankan_venue_active_v2',
+      LEGACY_ACCOUNTS_1: 'nankan_venue_accounts_v1',
+      LEGACY_ACCOUNTS_2: 'cooking_room_accounts_v1',
+      LEGACY_BOOKINGS_1: 'nankan_venue_bookings_v1',
+      LEGACY_BOOKINGS_2: 'cooking_room_bookings_v1',
+      LEGACY_LOCKS_1: 'nankan_venue_weekend_locks_v1',
+      LEGACY_LOCKS_2: 'cooking_room_weekend_locks_v1',
+      LEGACY_OPEN_1: 'nankan_venue_open_map_v1',
+      LEGACY_SHEET_1: 'nankan_venue_sheet_config_v1'
     };
-
-    const DEFAULT_ACCOUNTS = [
-      { username: 'ADMIN', password: 'ADMIN', role: 'admin', displayName: '系統管理員 (ADMIN)' },
-      { username: '111', password: '112', role: 'user', displayName: '借用教師 (111)' },
-      { username: '王小明', password: '112', role: 'user', displayName: '王小明' }
-    ];
 
     function createDefaultWeekendLocksByVenue() {
       const map = {};
@@ -826,9 +858,6 @@
       return map;
     }
 
-    /**
-     * 所有場地預設開放狀態皆為「開啟」（true）
-     */
     function createDefaultVenueOpenMap() {
       const map = {};
       VENUES.forEach(v => {
@@ -839,9 +868,7 @@
 
     function normalizeVenueOpenMap(rawMap) {
       const map = createDefaultVenueOpenMap();
-      if (!rawMap || typeof rawMap !== 'object') {
-        return map;
-      }
+      if (!rawMap || typeof rawMap !== 'object') return map;
       VENUES.forEach(v => {
         if (Object.prototype.hasOwnProperty.call(rawMap, v)) {
           map[v] = Boolean(rawMap[v]);
@@ -860,12 +887,8 @@
 
     function isVenueOpen(venueName) {
       const v = normalizeVenueName(venueName);
-      if (!state.venueOpenByVenue || typeof state.venueOpenByVenue !== 'object') {
-        return true;
-      }
-      if (!Object.prototype.hasOwnProperty.call(state.venueOpenByVenue, v)) {
-        return true;
-      }
+      if (!state.venueOpenByVenue || typeof state.venueOpenByVenue !== 'object') return true;
+      if (!Object.prototype.hasOwnProperty.call(state.venueOpenByVenue, v)) return true;
       return Boolean(state.venueOpenByVenue[v]);
     }
 
@@ -873,11 +896,6 @@
       return VENUES.filter(v => isVenueOpen(v));
     }
 
-    /**
-     * 依目前登入身分取得可用場地清單：
-     * - 管理員（admin）：可檢視與切換全部 14 個場地
-     * - 一般使用者（user）：僅能看到「開放中（true）」的場地
-     */
     function getAccessibleVenues() {
       if (state.currentUser && state.currentUser.role === 'admin') {
         return [...VENUES];
@@ -942,15 +960,13 @@
       const targetDateStr = twParts.dateStr;
       const candidatePeriods = [];
 
-      const monthOffsets = [0, -1, 1];
-      monthOffsets.forEach(offset => {
+      [-1, 0, 1].forEach(offset => {
         const anchor = new Date(twParts.year, twParts.month - 1 + offset, 15);
         const y = anchor.getFullYear();
         const m = anchor.getMonth() + 1;
         for (let w = 1; w <= 5; w++) {
           const weekDates = getWeekDates(y, m, w);
-          const matched = weekDates.some(d => d.dateStr === targetDateStr);
-          if (matched) {
+          if (weekDates.some(d => d.dateStr === targetDateStr)) {
             candidatePeriods.push({ year: y, month: m, week: w });
           }
         }
@@ -976,58 +992,38 @@
       const diffDays = Math.floor((currentMidnight - firstWeekSunday) / 86400000);
       const calcWeek = Math.min(5, Math.max(1, Math.floor(diffDays / 7) + 1));
 
-      return {
-        year: twParts.year,
-        month: twParts.month,
-        week: calcWeek
-      };
+      return { year: twParts.year, month: twParts.month, week: calcWeek };
     }
 
     const initTw = getTaiwanNowParts();
     const initWeekInfo = findWeekForTaiwanDate(initTw);
 
     let state = {
+      sessionToken: '',
+      sessionExpiresAt: 0,
       currentUser: null,
       venue: DEFAULT_VENUE,
       year: initWeekInfo.year,
       month: initWeekInfo.month,
       week: initWeekInfo.week,
-      batchMode: true,
       isSubmitting: false,
       batchSubmitting: false,
       isSyncing: false,
       isTogglingVenueOpen: false,
-      hasInitialCloudSync: false,
       selectedSlots: [],
-      accounts: [],
       bookings: [],
       bookingLookup: new Map(),
       sortedBookingsCache: null,
+      dataFingerprint: '',
       weekendLocksByVenue: createDefaultWeekendLocksByVenue(),
       venueOpenByVenue: createDefaultVenueOpenMap(),
-      sheetConfig: { ...DEFAULT_SHEET_CONFIG }
+      queryVisibleCount: QUERY_PAGE_SIZE,
+      queryPageIndex: 0,
+      queryPaginationMode: 'load_more'
     };
 
     let activeSyncPromise = null;
     let autoSyncTimerId = null;
-    let lastClosedVenueCheckTs = 0;
-
-    /**
-     * 節流檢查最新雲端場地開放狀態，避免連續快速點選節次時重複等待網路請求
-     */
-    async function ensureFreshVenueOpenStateForUser({ force = false } = {}) {
-      if (!state.currentUser || state.currentUser.role === 'admin') return true;
-      const now = Date.now();
-      if (!force && now - lastClosedVenueCheckTs < CLOSED_VENUE_CHECK_TTL_MS) {
-        if (!isVenueOpen(state.venue)) {
-          return await enforceUserAccessibleVenue({ notifyIfClosed: true });
-        }
-        return true;
-      }
-      lastClosedVenueCheckTs = now;
-      await syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
-      return isVenueOpen(state.venue);
-    }
 
     function normalizeVenueName(rawVenue) {
       const cleaned = String(rawVenue || '').trim();
@@ -1042,9 +1038,7 @@
       const str = String(rawDate).trim();
       if (!str) return '';
 
-      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
-        return str;
-      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
 
       if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
         const parsed = new Date(str);
@@ -1056,25 +1050,17 @@
 
       const ymdMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
       if (ymdMatch) {
-        const yyyy = ymdMatch[1];
-        const mm = String(Number(ymdMatch[2])).padStart(2, '0');
-        const dd = String(Number(ymdMatch[3])).padStart(2, '0');
-        return `${yyyy}-${mm}-${dd}`;
+        return `${ymdMatch[1]}-${String(Number(ymdMatch[2])).padStart(2, '0')}-${String(Number(ymdMatch[3])).padStart(2, '0')}`;
       }
-
-      return str;
+      return '';
     }
 
     function normalizePeriodIndex(rawIndex, rawName = '') {
       const directNum = Number(rawIndex);
-      if (Number.isInteger(directNum) && directNum >= 1 && directNum <= 8) {
-        return directNum;
-      }
+      if (Number.isInteger(directNum) && directNum >= 1 && directNum <= 8) return directNum;
       const combined = `${String(rawIndex || '').trim()} ${String(rawName || '').trim()}`;
       const digitMatch = combined.match(/[1-8]/);
-      if (digitMatch) {
-        return Number(digitMatch[0]);
-      }
+      if (digitMatch) return Number(digitMatch[0]);
       const zhMap = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8 };
       for (const [zh, num] of Object.entries(zhMap)) {
         if (combined.includes(zh)) return num;
@@ -1089,28 +1075,25 @@
       const dateStr = normalizeDateStr(rec.dateStr);
       const venue = normalizeVenueName(rec.venue);
       return {
-        id: String(rec.id || `bk-${venue}-${dateStr}-${periodIndex}-${Math.random().toString(36).slice(2, 6)}`),
+        id: String(rec.id || `bk-${venue}-${dateStr}-${periodIndex}`),
         venue,
         dateStr,
         periodIndex,
         periodName: String(rec.periodName || (periodObj ? periodObj.name : '')).trim(),
         borrower: String(rec.borrower || '').trim(),
         createdBy: String(rec.createdBy || '').trim(),
-        createdAt: String(rec.createdAt || new Date().toISOString())
+        createdAt: String(rec.createdAt || '')
       };
     }
 
     function normalizeWeekendLocksMap(rawLocks, fallbackVenue = DEFAULT_VENUE) {
       const map = createDefaultWeekendLocksByVenue();
-      if (!rawLocks || typeof rawLocks !== 'object') {
-        return map;
-      }
+      if (!rawLocks || typeof rawLocks !== 'object') return map;
 
-      const hasLegacyFlatShape =
+      if (
         Object.prototype.hasOwnProperty.call(rawLocks, 'sunday') ||
-        Object.prototype.hasOwnProperty.call(rawLocks, 'saturday');
-
-      if (hasLegacyFlatShape) {
+        Object.prototype.hasOwnProperty.call(rawLocks, 'saturday')
+      ) {
         const targetV = normalizeVenueName(fallbackVenue);
         map[targetV] = {
           sunday: Boolean(rawLocks.sunday),
@@ -1126,21 +1109,23 @@
           };
         }
       });
-
       return map;
     }
 
     function getVenueWeekendLocks(venueName = state.venue) {
       const v = normalizeVenueName(venueName);
       const entry = state.weekendLocksByVenue[v] || { sunday: false, saturday: false };
-      return {
-        sunday: Boolean(entry.sunday),
-        saturday: Boolean(entry.saturday)
-      };
+      return { sunday: Boolean(entry.sunday), saturday: Boolean(entry.saturday) };
     }
 
     function buildBookingCompositeKey(venue, dateStr, periodIndex) {
       return `${normalizeVenueName(venue)}__${String(dateStr || '').trim()}__${Number(periodIndex)}`;
+    }
+
+    function computeStateFingerprint() {
+      const bLen = state.bookings.length;
+      const lastId = bLen > 0 ? state.bookings[bLen - 1].id : '';
+      return `${bLen}:${lastId}:${JSON.stringify(state.weekendLocksByVenue)}:${JSON.stringify(state.venueOpenByVenue)}`;
     }
 
     function rebuildBookingIndexes() {
@@ -1148,8 +1133,8 @@
       const normalizedList = [];
       for (let i = 0; i < state.bookings.length; i++) {
         const b = normalizeBookingRecord(state.bookings[i]);
-        normalizedList.push(b);
         if (!b.dateStr || !b.periodIndex) continue;
+        normalizedList.push(b);
         const key = buildBookingCompositeKey(b.venue, b.dateStr, b.periodIndex);
         if (!lookup.has(key)) {
           lookup.set(key, b);
@@ -1158,6 +1143,7 @@
       state.bookings = normalizedList;
       state.bookingLookup = lookup;
       state.sortedBookingsCache = null;
+      state.dataFingerprint = computeStateFingerprint();
     }
 
     function getSortedBookings() {
@@ -1173,11 +1159,6 @@
       return sorted;
     }
 
-    /**
-     * 檢查並同步使用者端目前選取的場地是否仍開放：
-     * - 若原本正在使用的場地被管理員關閉，自動切換到其他仍開放的場地，清除該已關閉場地的暫存選取並提示使用者。
-     * - 若没有任何開放場地，顯示清楚提示並避免畫面錯誤。
-     */
     async function enforceUserAccessibleVenue({ notifyIfClosed = true } = {}) {
       if (!state.currentUser || state.currentUser.role === 'admin') {
         initVenueSelectors();
@@ -1198,7 +1179,7 @@
         if (openVenues.length > 0) {
           const nextVenue = openVenues.includes(DEFAULT_VENUE) ? DEFAULT_VENUE : openVenues[0];
           state.venue = nextVenue;
-          localStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, state.venue);
+          sessionStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, state.venue);
           initVenueSelectors();
           syncVenueLabels();
           syncVenueOpenToggleUI();
@@ -1207,7 +1188,7 @@
           if (notifyIfClosed) {
             await showAlertModal({
               title: '場地已關閉並自動切換',
-              message: `管理員已將「${previousVenue}」設為關閉，系統已為您自動切換至開放中的「${nextVenue}」，並停止新增「${previousVenue}」的借用紀錄。`,
+              message: `管理員已將「${previousVenue}」設為關閉，系統已為您自動切換至開放中的「${nextVenue}」。`,
               isError: true
             });
           }
@@ -1222,7 +1203,7 @@
           if (notifyIfClosed) {
             await showAlertModal({
               title: '目前無開放場地',
-              message: `「${previousVenue}」已被管理員關閉，且目前系統內沒有任何開放借用的場地，請稍後再試或聯繫管理員。`,
+              message: `「${previousVenue}」已被管理員關閉，且目前系統內沒有任何開放借用的場地，請稍後再試。`,
               isError: true
             });
           }
@@ -1250,7 +1231,7 @@
             ? DEFAULT_VENUE
             : (openVenues[0] || DEFAULT_VENUE);
         }
-        localStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, state.venue);
+        sessionStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, state.venue);
       } else {
         state.venue = normalizeVenueName(state.venue);
         if (!isAdmin && !isVenueOpen(state.venue)) {
@@ -1258,14 +1239,13 @@
           state.venue = openVenues.includes(DEFAULT_VENUE)
             ? DEFAULT_VENUE
             : (openVenues[0] || DEFAULT_VENUE);
-          localStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, state.venue);
+          sessionStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, state.venue);
         }
       }
 
       state.year = weekInfo.year;
       state.month = weekInfo.month;
       state.week = weekInfo.week;
-      state.batchMode = true;
       state.selectedSlots = [];
 
       initVenueSelectors();
@@ -1286,22 +1266,98 @@
       const controller = new AbortController();
       const timerId = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        return await fetch(url, {
-          ...options,
-          signal: controller.signal
-        });
+        return await fetch(url, { ...options, signal: controller.signal });
       } finally {
         clearTimeout(timerId);
+      }
+    }
+
+    function cleanupLegacySensitiveStorage() {
+      const legacyKeys = [
+        STORAGE_KEYS.LEGACY_ACCOUNTS_1,
+        STORAGE_KEYS.LEGACY_ACCOUNTS_2,
+        STORAGE_KEYS.LEGACY_BOOKINGS_1,
+        STORAGE_KEYS.LEGACY_BOOKINGS_2,
+        STORAGE_KEYS.LEGACY_LOCKS_1,
+        STORAGE_KEYS.LEGACY_LOCKS_2,
+        STORAGE_KEYS.LEGACY_OPEN_1,
+        STORAGE_KEYS.LEGACY_SHEET_1
+      ];
+      legacyKeys.forEach(k => {
+        try {
+          localStorage.removeItem(k);
+          sessionStorage.removeItem(k);
+        } catch (e) {
+          // 略過
+        }
+      });
+    }
+
+    function initStorageData() {
+      cleanupLegacySensitiveStorage();
+      try {
+        state.venue = DEFAULT_VENUE;
+        sessionStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, DEFAULT_VENUE);
+
+        const rawBookings = sessionStorage.getItem(STORAGE_KEYS.BOOKINGS);
+        const parsedBookings = rawBookings ? JSON.parse(rawBookings) : [];
+        state.bookings = Array.isArray(parsedBookings)
+          ? parsedBookings.map(normalizeBookingRecord).filter(b => b.dateStr && b.periodIndex >= 1 && b.periodIndex <= 8)
+          : [];
+        rebuildBookingIndexes();
+
+        const rawLocks = sessionStorage.getItem(STORAGE_KEYS.WEEKEND_LOCKS);
+        state.weekendLocksByVenue = normalizeWeekendLocksMap(rawLocks ? JSON.parse(rawLocks) : null, DEFAULT_VENUE);
+
+        const rawOpenMap = sessionStorage.getItem(STORAGE_KEYS.VENUE_OPEN_MAP);
+        state.venueOpenByVenue = normalizeVenueOpenMap(rawOpenMap ? JSON.parse(rawOpenMap) : null);
+
+        const rawSession = sessionStorage.getItem(STORAGE_KEYS.SESSION);
+        if (rawSession) {
+          const parsedSession = JSON.parse(rawSession);
+          if (parsedSession && parsedSession.token && Number(parsedSession.expiresAt || 0) > Date.now() && parsedSession.user) {
+            state.sessionToken = String(parsedSession.token);
+            state.sessionExpiresAt = Number(parsedSession.expiresAt);
+            state.currentUser = {
+              username: String(parsedSession.user.username || ''),
+              role: parsedSession.user.role === 'admin' ? 'admin' : 'user',
+              displayName: String(parsedSession.user.displayName || parsedSession.user.username || '')
+            };
+          } else {
+            sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+          }
+        }
+      } catch (err) {
+        state.bookings = [];
+        state.weekendLocksByVenue = createDefaultWeekendLocksByVenue();
+        state.venueOpenByVenue = createDefaultVenueOpenMap();
+        rebuildBookingIndexes();
+      }
+    }
+
+    function persistPublicDisplayCache() {
+      try {
+        sessionStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
+        sessionStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
+        sessionStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
+      } catch (e) {
+        // 儲存空間受限時略過
       }
     }
 
     window.addEventListener('DOMContentLoaded', () => {
       initStorageData();
       initBatchModalControls();
-      initializeSessionDefaults({ resetVenueToDefault: true });
       startClock();
       updateDbStatusIndicator();
-      showView('login');
+
+      if (state.currentUser && state.sessionToken && Date.now() < state.sessionExpiresAt) {
+        initializeSessionDefaults({ resetVenueToDefault: true });
+        showView('booking');
+        syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
+      } else {
+        showView('login');
+      }
 
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
@@ -1312,14 +1368,20 @@
         }
       });
 
-      syncAllFromGoogleSheet({ silent: true });
       startAutoBackgroundSync();
     });
 
     function startAutoBackgroundSync() {
       if (autoSyncTimerId) clearInterval(autoSyncTimerId);
       autoSyncTimerId = setInterval(() => {
-        if (document.visibilityState === 'visible' && state.currentUser && !state.isSubmitting && !state.batchSubmitting) {
+        if (
+          document.visibilityState === 'visible' &&
+          state.currentUser &&
+          state.sessionToken &&
+          !state.isSubmitting &&
+          !state.batchSubmitting &&
+          !state.isTogglingVenueOpen
+        ) {
           syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
         }
       }, AUTO_SYNC_INTERVAL_MS);
@@ -1327,9 +1389,7 @@
 
     function normalizeRole(rawRole) {
       const val = String(rawRole || 'user').trim().toLowerCase();
-      if (val === 'admin' || val === '管理者' || val === '管理員') {
-        return 'admin';
-      }
+      if (val === 'admin' || val === '管理者' || val === '管理員') return 'admin';
       return 'user';
     }
 
@@ -1381,6 +1441,7 @@
       }
 
       if (queryVenueFilter) {
+        const prevVal = queryVenueFilter.value;
         queryVenueFilter.innerHTML = '';
         const allOpt = document.createElement('option');
         allOpt.value = '__ALL__';
@@ -1390,7 +1451,6 @@
         const currentOpt = document.createElement('option');
         currentOpt.value = '__CURRENT__';
         currentOpt.textContent = `目前選定場地（${state.venue}）`;
-        currentOpt.selected = true;
         queryVenueFilter.appendChild(currentOpt);
 
         accessibleVenues.forEach(v => {
@@ -1399,6 +1459,12 @@
           opt.textContent = v;
           queryVenueFilter.appendChild(opt);
         });
+
+        if (prevVal && Array.from(queryVenueFilter.options).some(o => o.value === prevVal)) {
+          queryVenueFilter.value = prevVal;
+        } else {
+          queryVenueFilter.value = '__CURRENT__';
+        }
       }
 
       syncVenueQuickButtonsUI();
@@ -1452,10 +1518,8 @@
       syncVenueQuickButtonsUI();
     }
 
-    /**
-     * 同步管理員端「場地開放／關閉」開關外觀與使用者端可用狀態提示
-     */
     function syncVenueOpenToggleUI() {
+      const toggleGroup = document.getElementById('adminVenueToggleGroup');
       const toggleBtn = document.getElementById('adminVenueOpenToggleBtn');
       const dotEl = document.getElementById('adminVenueOpenDot');
       const textEl = document.getElementById('adminVenueOpenText');
@@ -1467,9 +1531,12 @@
       const currentOpen = isVenueOpen(state.venue);
       const openVenues = getOpenVenues();
 
+      if (toggleGroup) {
+        toggleGroup.classList.toggle('hidden', !isAdmin);
+        toggleGroup.classList.toggle('inline-flex', isAdmin);
+      }
+
       if (toggleBtn) {
-        toggleBtn.classList.toggle('hidden', !isAdmin);
-        toggleBtn.classList.toggle('inline-flex', isAdmin);
         toggleBtn.disabled = Boolean(state.isTogglingVenueOpen);
         toggleBtn.setAttribute('aria-checked', String(currentOpen));
 
@@ -1506,7 +1573,7 @@
     }
 
     /**
-     * 管理員切換目前檢視場地的開放／關閉狀態
+     * 場地開關操作：立即更新畫面、背景同步狀態，成功不跳彈窗，失敗才跳錯並恢復原狀
      */
     async function toggleVenueOpenState() {
       if (!state.currentUser || state.currentUser.role !== 'admin') return;
@@ -1522,7 +1589,8 @@
 
       state.isTogglingVenueOpen = true;
       state.venueOpenByVenue[targetVenue] = nextOpen;
-      localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
+      state.dataFingerprint = computeStateFingerprint();
+      persistPublicDisplayCache();
 
       initVenueSelectors();
       syncVenueLabels();
@@ -1532,40 +1600,43 @@
       try {
         const res = await sendMutationToBackend('venue_open', {
           venue: targetVenue,
-          isOpen: nextOpen,
-          venueOpenByVenue: { ...state.venueOpenByVenue }
+          isOpen: nextOpen
         });
 
-        if (res && res.ok === false) {
+        if (!res || res.ok === false) {
           state.venueOpenByVenue[targetVenue] = prevOpen;
-          localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
+          state.dataFingerprint = computeStateFingerprint();
+          persistPublicDisplayCache();
           initVenueSelectors();
           syncVenueLabels();
           syncVenueOpenToggleUI();
           renderScheduleTable();
           await showAlertModal({
-            title: '儲存失敗',
-            message: res.error || `無法更新「${targetVenue}」的場地開放狀態至雲端，已恢復原本開關狀態。`,
+            title: '場地開關同步失敗',
+            message: (res && res.error) || `無法更新「${targetVenue}」的場地開放狀態，已恢復原本狀態。`,
             isError: true
           });
           return;
         }
 
-        await showAlertModal({
-          title: '儲存成功',
-          message: `已將「${targetVenue}」設定為「${nextOpen ? '場地開放中' : '場地已關閉'}」並同步至雲端。`,
-          isError: false
-        });
+        if (res.venueOpenByVenue && typeof res.venueOpenByVenue === 'object') {
+          state.venueOpenByVenue = normalizeVenueOpenMap(res.venueOpenByVenue);
+          state.dataFingerprint = computeStateFingerprint();
+          persistPublicDisplayCache();
+          initVenueSelectors();
+          syncVenueLabels();
+        }
       } catch (err) {
         state.venueOpenByVenue[targetVenue] = prevOpen;
-        localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
+        state.dataFingerprint = computeStateFingerprint();
+        persistPublicDisplayCache();
         initVenueSelectors();
         syncVenueLabels();
         syncVenueOpenToggleUI();
         renderScheduleTable();
         await showAlertModal({
-          title: '儲存失敗',
-          message: `同步「${targetVenue}」場地開放狀態時發生錯誤，已恢復原本開關狀態。`,
+          title: '場地開關同步失敗',
+          message: `同步「${targetVenue}」場地開放狀態時發生網路或系統錯誤，已恢復原本狀態。`,
           isError: true
         });
       } finally {
@@ -1593,7 +1664,7 @@
 
       state.venue = targetVenue;
       state.selectedSlots = [];
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, state.venue);
+      sessionStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, state.venue);
 
       syncVenueLabels();
       syncVenueOpenToggleUI();
@@ -1648,93 +1719,6 @@
       renderScheduleTable();
     }
 
-    function initStorageData() {
-      try {
-        state.sheetConfig = {
-          spreadsheetId: String(DEFAULT_SHEET_CONFIG.spreadsheetId || '').trim(),
-          webAppUrl: String(DEFAULT_SHEET_CONFIG.webAppUrl || '').trim()
-        };
-        localStorage.setItem(STORAGE_KEYS.SHEET_CONFIG, JSON.stringify(state.sheetConfig));
-
-        state.venue = DEFAULT_VENUE;
-        localStorage.setItem(STORAGE_KEYS.ACTIVE_VENUE, DEFAULT_VENUE);
-
-        const rawAccounts =
-          localStorage.getItem(STORAGE_KEYS.ACCOUNTS) ||
-          localStorage.getItem(STORAGE_KEYS.LEGACY_ACCOUNTS);
-        state.accounts = rawAccounts ? JSON.parse(rawAccounts) : [...DEFAULT_ACCOUNTS];
-        if (!Array.isArray(state.accounts) || state.accounts.length === 0) {
-          state.accounts = [...DEFAULT_ACCOUNTS];
-        }
-        localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(state.accounts));
-
-        const rawBookings =
-          localStorage.getItem(STORAGE_KEYS.BOOKINGS) ||
-          localStorage.getItem(STORAGE_KEYS.LEGACY_BOOKINGS);
-        const parsedBookings = rawBookings ? JSON.parse(rawBookings) : [];
-        state.bookings = Array.isArray(parsedBookings)
-          ? parsedBookings.map(normalizeBookingRecord).filter(b => b.dateStr && b.periodIndex >= 1 && b.periodIndex <= 8)
-          : [];
-        localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
-        rebuildBookingIndexes();
-
-        const rawLocks =
-          localStorage.getItem(STORAGE_KEYS.WEEKEND_LOCKS) ||
-          localStorage.getItem(STORAGE_KEYS.LEGACY_WEEKEND_LOCKS);
-        state.weekendLocksByVenue = normalizeWeekendLocksMap(
-          rawLocks ? JSON.parse(rawLocks) : null,
-          DEFAULT_VENUE
-        );
-        localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
-
-        const rawOpenMap = localStorage.getItem(STORAGE_KEYS.VENUE_OPEN_MAP);
-        state.venueOpenByVenue = normalizeVenueOpenMap(rawOpenMap ? JSON.parse(rawOpenMap) : null);
-        localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
-      } catch (err) {
-        console.error('初始化儲存資料失敗：', err);
-        state.venue = DEFAULT_VENUE;
-        state.accounts = [...DEFAULT_ACCOUNTS];
-        state.bookings = [];
-        state.weekendLocksByVenue = createDefaultWeekendLocksByVenue();
-        state.venueOpenByVenue = createDefaultVenueOpenMap();
-        state.sheetConfig = { ...DEFAULT_SHEET_CONFIG };
-        rebuildBookingIndexes();
-      }
-    }
-
-    window.addEventListener('storage', event => {
-      if (event.key === STORAGE_KEYS.WEEKEND_LOCKS && event.newValue) {
-        try {
-          state.weekendLocksByVenue = normalizeWeekendLocksMap(JSON.parse(event.newValue), state.venue);
-          syncWeekendLockUI();
-          renderScheduleTable();
-        } catch (e) {
-          console.error('同步週末鎖定狀態失敗：', e);
-        }
-      } else if (event.key === STORAGE_KEYS.VENUE_OPEN_MAP && event.newValue) {
-        try {
-          state.venueOpenByVenue = normalizeVenueOpenMap(JSON.parse(event.newValue));
-          enforceUserAccessibleVenue({ notifyIfClosed: true });
-          renderScheduleTable();
-        } catch (e) {
-          console.error('同步場地開放狀態失敗：', e);
-        }
-      } else if (event.key === STORAGE_KEYS.BOOKINGS && event.newValue) {
-        try {
-          const parsed = JSON.parse(event.newValue) || [];
-          state.bookings = Array.isArray(parsed) ? parsed.map(normalizeBookingRecord) : [];
-          rebuildBookingIndexes();
-          renderScheduleTable();
-          const queryModal = document.getElementById('queryModal');
-          if (queryModal && !queryModal.classList.contains('hidden')) {
-            renderQueryTable();
-          }
-        } catch (e) {
-          console.error('同步借用紀錄失敗：', e);
-        }
-      }
-    });
-
     function startClock() {
       const updateTime = () => {
         const tw = getTaiwanNowParts();
@@ -1759,11 +1743,8 @@
       badge.classList.toggle('hidden', !isAdminLoggedIn);
       badge.classList.toggle('inline-flex', isAdminLoggedIn);
 
-      if (!isAdminLoggedIn) {
-        return;
-      }
+      if (!isAdminLoggedIn) return;
 
-      const hasWebApp = Boolean(state.sheetConfig.webAppUrl && state.sheetConfig.webAppUrl.startsWith('https://'));
       if (statusMode === 'syncing') {
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-apple-warning animate-pulse';
         if (text) text.textContent = '雲端同步中...';
@@ -1771,8 +1752,8 @@
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-apple-danger';
         if (text) text.textContent = '離線快取中（點此重試）';
       } else {
-        if (dot) dot.className = hasWebApp ? 'w-2 h-2 rounded-full bg-apple-blue' : 'w-2 h-2 rounded-full bg-apple-success';
-        if (text) text.textContent = hasWebApp ? '雲端試算表已連線' : '本機快取模式';
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-apple-blue';
+        if (text) text.textContent = '雲端試算表已連線';
       }
     }
 
@@ -1788,7 +1769,7 @@
       } else {
         showAlertModal({
           title: '同步未完成',
-          message: '目前無法連線至雲端試算表，畫面顯示為最近一次本機快取資料。',
+          message: '目前無法連線至雲端試算表，畫面顯示為最近一次快取資料。',
           isError: true
         });
       }
@@ -1862,7 +1843,6 @@
       const nextValue = Boolean(isLocked);
 
       state.weekendLocksByVenue[targetVenue][dayKey] = nextValue;
-      localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
 
       const removedSelectedSlots = state.selectedSlots.filter(
         s => normalizeVenueName(s.venue) === targetVenue && s.weekdayKey === dayKey
@@ -1873,42 +1853,32 @@
         );
       }
 
+      state.dataFingerprint = computeStateFingerprint();
+      persistPublicDisplayCache();
       syncWeekendLockUI();
       renderScheduleTable();
 
       const res = await sendMutationToBackend('weekend_lock', {
         venue: targetVenue,
         weekdayKey: dayKey,
-        locked: nextValue,
-        weekendLocks: {
-          sunday: Boolean(state.weekendLocksByVenue[targetVenue].sunday),
-          saturday: Boolean(state.weekendLocksByVenue[targetVenue].saturday)
-        }
+        locked: nextValue
       });
 
-      if (res && res.ok === false) {
+      if (!res || res.ok === false) {
         state.weekendLocksByVenue[targetVenue][dayKey] = prevValue;
         if (removedSelectedSlots.length > 0) {
           state.selectedSlots.push(...removedSelectedSlots);
         }
-        localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
+        state.dataFingerprint = computeStateFingerprint();
+        persistPublicDisplayCache();
         syncWeekendLockUI();
         renderScheduleTable();
         showAlertModal({
           title: '週末鎖定同步失敗',
-          message: res.error || '無法更新雲端系統設定，已還原先前鎖定狀態。',
+          message: (res && res.error) || '無法更新雲端系統設定，已還原先前鎖定狀態。',
           isError: true
         });
       }
-    }
-
-    function findMatchedAccount(accountVal, passwordVal, requiredRole) {
-      return state.accounts.find(
-        acc =>
-          String(acc.username).trim().toLowerCase() === accountVal.toLowerCase() &&
-          String(acc.password).trim() === passwordVal &&
-          acc.role === requiredRole
-      );
     }
 
     function setLoginButtonsLoading(isLoading, role = 'user') {
@@ -1946,38 +1916,62 @@
       setLoginButtonsLoading(true, requiredRole);
 
       try {
-        const syncResult = await syncAllFromGoogleSheet({ force: true, fresh: true });
-        const matched = findMatchedAccount(accountVal, passwordVal, requiredRole);
+        const resp = await fetchWithTimeout(DEFAULT_WEB_APP_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'login',
+            payload: {
+              username: accountVal,
+              password: passwordVal,
+              requiredRole: requiredRole
+            }
+          })
+        });
 
-        if (!matched) {
-          const extraHint = syncResult && !syncResult.synced && syncResult.mode !== 'local'
-            ? '\n\n⚠️ 提醒：本次未能即時連線至 Google Apps Script 讀取最新試算表，請確認 Web App 發布權限已設為「所有人 (Anyone)」且已建立「新版本」發布。'
-            : '';
+        const data = resp && resp.ok ? await resp.json().catch(() => null) : null;
+        if (!data || !data.ok || !data.token || !data.user) {
           showAlertModal({
             title: '帳號密碼驗證失敗',
             message:
+              (data && data.error) ||
               (requiredRole === 'admin'
-                ? '找不到符合的管理員帳號或密碼！請輸入管理員帳號與密碼後再按「管理員登入」。'
-                : '找不到符合的使用者帳號或密碼！請輸入使用者帳號與密碼後再按「登入」。') + extraHint,
+                ? '找不到符合的管理員帳號或密碼，請重新確認。'
+                : '找不到符合的使用者帳號或密碼，請重新確認。'),
             isError: true
           });
           return;
         }
 
-        state.currentUser = { ...matched };
-        state.batchMode = true;
+        state.sessionToken = String(data.token);
+        state.sessionExpiresAt = Number(data.expiresAt || (Date.now() + 8 * 60 * 60 * 1000));
+        state.currentUser = {
+          username: String(data.user.username || accountVal),
+          role: normalizeRole(data.user.role || requiredRole),
+          displayName: String(data.user.displayName || data.user.username || accountVal)
+        };
+
         if (passwordInput) passwordInput.value = '';
+
+        sessionStorage.setItem(
+          STORAGE_KEYS.SESSION,
+          JSON.stringify({
+            token: state.sessionToken,
+            expiresAt: state.sessionExpiresAt,
+            user: state.currentUser
+          })
+        );
 
         initializeSessionDefaults({ resetVenueToDefault: true });
         showView('booking');
-
-        if (syncResult && !syncResult.synced && syncResult.mode !== 'local') {
-          showAlertModal({
-            title: '目前為離線快取模式',
-            message: '暫時無法連線至雲端試算表，操作介面顯示為本機最近一次同步的借用資料；連線恢復後可點擊狀態列重新同步。',
-            isError: true
-          });
-        }
+        syncAllFromGoogleSheet({ silent: true, checkClosedVenue: false });
+      } catch (err) {
+        showAlertModal({
+          title: '登入連線失敗',
+          message: '目前無法連線至登入驗證服務，請檢查網路連線後再試。',
+          isError: true
+        });
       } finally {
         state.isSubmitting = false;
         setLoginButtonsLoading(false, requiredRole);
@@ -1988,15 +1982,42 @@
       handleLoginSubmit(null, 'admin');
     }
 
-    function logout() {
+    function clearLocalSessionState() {
+      state.sessionToken = '';
+      state.sessionExpiresAt = 0;
       state.currentUser = null;
       state.selectedSlots = [];
-      state.batchMode = true;
+      try {
+        sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+      } catch (e) {
+        // 略過
+      }
+    }
+
+    async function logout() {
+      const tokenToRevoke = state.sessionToken;
+      clearLocalSessionState();
       closeBatchRangeModal();
       closeBatchResultModal();
       closeAdminBorrowerModal();
       closeQueryModal();
       showView('login');
+
+      if (tokenToRevoke) {
+        try {
+          await fetchWithTimeout(DEFAULT_WEB_APP_URL, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'logout',
+              token: tokenToRevoke
+            })
+          }, 5000);
+        } catch (err) {
+          // 登出請求逾時不影響本機已清除登入狀態
+        }
+      }
     }
 
     function getWeekDates(year, month, weekNumber) {
@@ -2121,12 +2142,8 @@
       return Boolean(borrower && borrower === currentUsername);
     }
 
-    // ==================== 雲端讀取 ====================
     async function syncAllFromGoogleSheet({ silent = false, force = false, fresh = false, checkClosedVenue = false } = {}) {
-      const webAppUrl = String(state.sheetConfig.webAppUrl || '').trim();
-      const spreadsheetId = String(state.sheetConfig.spreadsheetId || '').trim();
-
-      if (!webAppUrl || !webAppUrl.startsWith('https://')) {
+      if (!DEFAULT_WEB_APP_URL || !DEFAULT_WEB_APP_URL.startsWith('https://')) {
         return { synced: false, mode: 'local' };
       }
 
@@ -2139,9 +2156,9 @@
 
       activeSyncPromise = (async () => {
         try {
-          const separator = webAppUrl.includes('?') ? '&' : '?';
           const freshQuery = fresh ? '&fresh=1' : '';
-          const url = `${webAppUrl}${separator}spreadsheetId=${encodeURIComponent(spreadsheetId)}${freshQuery}&t=${Date.now()}`;
+          const tokenQuery = state.sessionToken ? `&token=${encodeURIComponent(state.sessionToken)}` : '';
+          const url = `${DEFAULT_WEB_APP_URL}?scope=sync${freshQuery}${tokenQuery}&t=${Date.now()}`;
           const res = await fetchWithTimeout(url, {
             method: 'GET',
             cache: 'no-store',
@@ -2158,29 +2175,12 @@
             return { synced: false, mode: 'invalid_payload' };
           }
 
-          if (Array.isArray(data.accounts)) {
-            const parsedAccounts = data.accounts
-              .map(acc => {
-                const username = String(acc.username || '').trim();
-                const password = String(acc.password || '').trim();
-                const role = normalizeRole(acc.role);
-                const displayName = String(acc.displayName || username).trim();
-                return { username, password, role, displayName };
-              })
-              .filter(acc => acc.username && acc.password);
-
-            if (parsedAccounts.length > 0) {
-              state.accounts = parsedAccounts;
-              localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(state.accounts));
-            }
-          }
+          const prevFingerprint = state.dataFingerprint;
 
           if (Array.isArray(data.bookings)) {
             state.bookings = data.bookings
               .map(normalizeBookingRecord)
               .filter(b => b.dateStr && b.periodIndex >= 1 && b.periodIndex <= 8);
-            localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
-            rebuildBookingIndexes();
           }
 
           if (data.weekendLocksByVenue || data.weekendLocks) {
@@ -2188,17 +2188,14 @@
               data.weekendLocksByVenue || data.weekendLocks,
               state.venue
             );
-            localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
-            syncWeekendLockUI();
           }
 
           if (data.venueOpenByVenue && typeof data.venueOpenByVenue === 'object') {
             state.venueOpenByVenue = normalizeVenueOpenMap(data.venueOpenByVenue);
-            localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
           }
 
-          state.hasInitialCloudSync = true;
-          localStorage.setItem(STORAGE_KEYS.LAST_SYNC_TS, String(Date.now()));
+          rebuildBookingIndexes();
+          persistPublicDisplayCache();
           updateDbStatusIndicator('ready');
 
           if (state.currentUser) {
@@ -2206,19 +2203,22 @@
               initVenueSelectors();
               syncVenueLabels();
               syncVenueOpenToggleUI();
+              syncWeekendLockUI();
             } else {
               await enforceUserAccessibleVenue({ notifyIfClosed: Boolean(checkClosedVenue) });
             }
           }
 
-          renderScheduleTable();
-          const queryModal = document.getElementById('queryModal');
-          if (queryModal && !queryModal.classList.contains('hidden')) {
-            renderQueryTable();
+          if (force || state.dataFingerprint !== prevFingerprint) {
+            renderScheduleTable();
+            const queryModal = document.getElementById('queryModal');
+            if (queryModal && !queryModal.classList.contains('hidden')) {
+              renderQueryTable({ resetPage: false });
+            }
           }
+
           return { synced: true, mode: 'gas' };
         } catch (err) {
-          console.warn('雲端試算表讀取略過（使用本地快取）：', err);
           updateDbStatusIndicator('offline');
           return { synced: false, mode: 'offline' };
         } finally {
@@ -2230,27 +2230,16 @@
       return activeSyncPromise;
     }
 
-    // ==================== 增量寫入與伺服器回應驗證 ====================
     async function sendMutationToBackend(actionType, payload) {
-      localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
-      localStorage.setItem(STORAGE_KEYS.WEEKEND_LOCKS, JSON.stringify(state.weekendLocksByVenue));
-      localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
+      persistPublicDisplayCache();
 
-      const webAppUrl = String(state.sheetConfig.webAppUrl || '').trim();
-      const spreadsheetId = String(state.sheetConfig.spreadsheetId || '').trim();
-
-      if (!webAppUrl || !webAppUrl.startsWith('https://')) {
-        return { synced: false, mode: 'local', ok: true };
+      if (!state.sessionToken) {
+        return { ok: false, error: '尚未登入或登入憑證已失效，請重新登入。' };
       }
 
-      const actorUsername = state.currentUser ? state.currentUser.username : '';
-      const isAdminActor = Boolean(state.currentUser && state.currentUser.role === 'admin');
-
       const bodyData = {
-        spreadsheetId,
+        token: state.sessionToken,
         venue: state.venue,
-        actor: actorUsername,
-        isAdmin: isAdminActor,
         action: actionType,
         payload,
         updatedAt: new Date().toISOString()
@@ -2258,7 +2247,7 @@
 
       try {
         updateDbStatusIndicator('syncing');
-        const resp = await fetchWithTimeout(webAppUrl, {
+        const resp = await fetchWithTimeout(DEFAULT_WEB_APP_URL, {
           method: 'POST',
           redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -2272,21 +2261,26 @@
 
         const resJson = await resp.json().catch(() => null);
         if (!resJson) {
-          return { synced: true, mode: 'gas', ok: true };
+          return { synced: true, mode: 'gas', ok: false, error: '伺服器回應格式無效' };
         }
+
+        if (resJson.ok === false && resJson.code === 'UNAUTHORIZED') {
+          clearLocalSessionState();
+          showView('login');
+          return { synced: true, mode: 'gas', ok: false, error: resJson.error || '登入憑證已過期，請重新登入。' };
+        }
+
         return {
           synced: true,
           mode: 'gas',
           ...resJson
         };
       } catch (err) {
-        console.error('同步至 Google Apps Script 失敗：', err);
         updateDbStatusIndicator('offline');
         return { synced: false, mode: 'offline', ok: false, error: '雲端連線逾時或網路不穩' };
       }
     }
 
-    // ==================== 課表渲染與點選互動 ====================
     function renderScheduleTable() {
       syncVenueLabels();
       syncVenueOpenToggleUI();
@@ -2497,13 +2491,11 @@
       );
     }
 
-    async function onAvailableCellClick(dateStr, rocDateStr, weekdayLabel, weekdayKey, periodIndex, periodName) {
+    function onAvailableCellClick(dateStr, rocDateStr, weekdayLabel, weekdayKey, periodIndex, periodName) {
       const isAdmin = Boolean(state.currentUser && state.currentUser.role === 'admin');
-      if (!isAdmin) {
-        const stillOpen = await ensureFreshVenueOpenStateForUser({ force: false });
-        if (!stillOpen) {
-          return;
-        }
+      if (!isAdmin && !isVenueOpen(state.venue)) {
+        enforceUserAccessibleVenue({ notifyIfClosed: true });
+        return;
       }
 
       if (isPastDateForUser(dateStr)) {
@@ -2546,22 +2538,13 @@
 
     async function deleteBookingRecordById(bookingId, fallbackMeta = {}) {
       if (state.isSubmitting) return false;
-      const idx = state.bookings.findIndex(b => String(b.id) === String(bookingId));
-      const targetBooking = idx >= 0 ? state.bookings[idx] : null;
+
+      const targetBooking = state.bookings.find(b => String(b.id) === String(bookingId));
       const recordVenue = normalizeVenueName(targetBooking ? targetBooking.venue : fallbackMeta.venue);
       const recordDateStr = targetBooking ? targetBooking.dateStr : (fallbackMeta.dateStr || '');
       const recordPeriodIndex = targetBooking ? targetBooking.periodIndex : fallbackMeta.periodIndex;
       const recordPeriodName = targetBooking ? targetBooking.periodName : (fallbackMeta.periodName || '');
       const recordBorrower = targetBooking ? targetBooking.borrower : (fallbackMeta.borrower || '');
-
-      if (targetBooking && !canUserCancelBooking(targetBooking)) {
-        showAlertModal({
-          title: '時段已鎖定（無法取消）',
-          message: `場地：${recordVenue}\n日期：${recordDateStr}\n節次：${recordPeriodName}\n借用人：${recordBorrower}\n\n此節次已被借用鎖定；一般使用者僅能取消自己借用的時段。`,
-          isError: true
-        });
-        return false;
-      }
 
       const isAdmin = state.currentUser && state.currentUser.role === 'admin';
       const confirmed = await showAlertModal({
@@ -2572,6 +2555,7 @@
       });
 
       if (!confirmed) return false;
+      if (state.isSubmitting) return false;
 
       state.isSubmitting = true;
       const snapshotBookings = [...state.bookings];
@@ -2582,7 +2566,7 @@
         renderScheduleTable();
         const queryModal = document.getElementById('queryModal');
         if (queryModal && !queryModal.classList.contains('hidden')) {
-          renderQueryTable();
+          renderQueryTable({ resetPage: false });
         }
 
         const backendRes = await sendMutationToBackend('delete', {
@@ -2595,53 +2579,37 @@
         });
 
         const failedOnServer =
-          Boolean(backendRes && backendRes.ok === false) ||
-          Boolean(backendRes && backendRes.synced && typeof backendRes.removedCount === 'number' && backendRes.removedCount <= 0);
+          Boolean(!backendRes || backendRes.ok === false) ||
+          Boolean(backendRes.synced && typeof backendRes.removedCount === 'number' && backendRes.removedCount <= 0);
 
         if (failedOnServer) {
           state.bookings = snapshotBookings;
-          localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
           rebuildBookingIndexes();
+          persistPublicDisplayCache();
           renderScheduleTable();
           if (queryModal && !queryModal.classList.contains('hidden')) {
-            renderQueryTable();
+            renderQueryTable({ resetPage: false });
           }
-          showAlertModal({
+          await showAlertModal({
             title: '取消借用失敗',
-            message: (backendRes && backendRes.error) || '雲端刪除未成功或權限不足，已還原原本借用紀錄。',
+            message: (backendRes && backendRes.error) || '取消借用未成功或權限不足，已還原原本借用紀錄。',
             isError: true
           });
           return false;
         }
 
-        showAlertModal({
-          title: '已取消借用',
-          message: `已釋放「${recordVenue}」${recordDateStr} ${recordPeriodName} 借用節次並更新借用登記表。`,
-          isError: false
-        });
+        persistPublicDisplayCache();
         return true;
       } finally {
         state.isSubmitting = false;
       }
     }
 
-    async function onBookedCellClick(bookingId, venueName, dateStr, periodName, borrowerName) {
+    function onBookedCellClick(bookingId, venueName, dateStr, periodName, borrowerName) {
       if (state.isSubmitting) return;
-
       const booking = state.bookings.find(b => String(b.id) === String(bookingId));
       const recordVenue = normalizeVenueName(booking ? booking.venue : venueName);
-      const canCancel = canUserCancelBooking(booking);
-
-      if (!canCancel) {
-        showAlertModal({
-          title: '時段已鎖定（無法取消）',
-          message: `場地：${recordVenue}\n日期：${dateStr}\n節次：${periodName}\n借用人：${borrowerName}\n\n此節次已被借用鎖定；一般使用者僅能取消自己借用的時段。`,
-          isError: false
-        });
-        return;
-      }
-
-      await deleteBookingRecordById(bookingId, {
+      deleteBookingRecordById(bookingId, {
         venue: recordVenue,
         dateStr,
         periodIndex: booking ? booking.periodIndex : undefined,
@@ -2676,16 +2644,13 @@
       }
     }
 
-    // ==================== 確定登記與增量寫入資料庫 ====================
     async function handleConfirmBookingClick() {
       if (state.isSubmitting) return;
 
       const isAdmin = Boolean(state.currentUser && state.currentUser.role === 'admin');
-      if (!isAdmin) {
-        const stillOpen = await ensureFreshVenueOpenStateForUser({ force: true });
-        if (!stillOpen) {
-          return;
-        }
+      if (!isAdmin && !isVenueOpen(state.venue)) {
+        await enforceUserAccessibleVenue({ notifyIfClosed: true });
+        return;
       }
 
       const currentVenueSlots = state.selectedSlots.filter(
@@ -2707,10 +2672,9 @@
         const modal = document.getElementById('adminBorrowerModal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
-        setTimeout(() => document.getElementById('adminBorrowerInput').focus(), 50);
+        setTimeout(() => document.getElementById('adminBorrowerInput').focus(), 20);
       } else {
-        const borrowerName = state.currentUser.displayName;
-        finalizeBookingRegistration(borrowerName);
+        finalizeBookingRegistration(state.currentUser.displayName);
       }
     }
 
@@ -2749,15 +2713,6 @@
         const isAdminActor = Boolean(state.currentUser && state.currentUser.role === 'admin');
         const targetVenue = normalizeVenueName(state.venue);
 
-        if (!isAdminActor) {
-          await syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
-          if (!isVenueOpen(targetVenue)) {
-            state.selectedSlots = state.selectedSlots.filter(s => normalizeVenueName(s.venue) !== targetVenue);
-            renderScheduleTable();
-            return;
-          }
-        }
-
         const newRecords = [];
         const skippedPastSlots = [];
         const slotsToRegister = state.selectedSlots.filter(
@@ -2772,17 +2727,18 @@
           if (findBooking(slot.dateStr, slot.periodIndex, targetVenue)) {
             continue;
           }
-          const record = normalizeBookingRecord({
-            id: `bk-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${slot.dateStr}-${slot.periodIndex}`,
-            venue: targetVenue,
-            dateStr: slot.dateStr,
-            periodIndex: slot.periodIndex,
-            periodName: slot.periodName,
-            borrower: borrowerName,
-            createdBy: state.currentUser ? state.currentUser.username : 'unknown',
-            createdAt: new Date().toISOString()
-          });
-          newRecords.push(record);
+          newRecords.push(
+            normalizeBookingRecord({
+              id: `bk-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${slot.dateStr}-${slot.periodIndex}`,
+              venue: targetVenue,
+              dateStr: slot.dateStr,
+              periodIndex: slot.periodIndex,
+              periodName: slot.periodName,
+              borrower: borrowerName,
+              createdBy: state.currentUser ? state.currentUser.username : '',
+              createdAt: new Date().toISOString()
+            })
+          );
         }
 
         state.selectedSlots = state.selectedSlots.filter(
@@ -2800,7 +2756,7 @@
           } else {
             showAlertModal({
               title: '所選時段已被借用',
-              message: '您選取的節次剛剛已被其他使用者搶先登記，請重新選擇其他節次。',
+              message: '您選取的節次已被借用或無可新增紀錄，請重新選擇。',
               isError: true
             });
           }
@@ -2813,72 +2769,74 @@
           records: newRecords
         });
 
-        if (backendRes && backendRes.ok === false) {
-          if (backendRes.venueClosed && !isAdminActor) {
+        if (!backendRes || backendRes.ok === false) {
+          if (backendRes && backendRes.venueClosed && !isAdminActor) {
             state.venueOpenByVenue[targetVenue] = false;
-            localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
+            persistPublicDisplayCache();
             await enforceUserAccessibleVenue({ notifyIfClosed: true });
             return;
           }
+          renderScheduleTable();
           showAlertModal({
             title: '無法完成登記',
-            message: backendRes.error || `「${targetVenue}」目前無法新增借用紀錄。`,
+            message: (backendRes && backendRes.error) || `「${targetVenue}」目前無法新增借用紀錄。`,
             isError: true
           });
           return;
         }
 
-        state.bookings.push(...newRecords);
-        rebuildBookingIndexes();
+        const serverCreated = Array.isArray(backendRes.createdRecords) && backendRes.createdRecords.length > 0
+          ? backendRes.createdRecords.map(normalizeBookingRecord)
+          : newRecords;
+
+        if (serverCreated.length > 0) {
+          state.bookings.push(...serverCreated);
+          rebuildBookingIndexes();
+          persistPublicDisplayCache();
+        }
         renderScheduleTable();
 
-        if (backendRes && backendRes.synced && backendRes.ok) {
-          const conflicts = Array.isArray(backendRes.conflicts) ? backendRes.conflicts : [];
-          const createdCount = typeof backendRes.createdCount === 'number'
-            ? backendRes.createdCount
-            : newRecords.length;
+        const conflicts = Array.isArray(backendRes.conflicts) ? backendRes.conflicts : [];
+        const createdCount = typeof backendRes.createdCount === 'number'
+          ? backendRes.createdCount
+          : serverCreated.length;
 
-          if (conflicts.length > 0) {
-            await syncAllFromGoogleSheet({ force: true, silent: true });
-            const conflictText = conflicts
-              .map(c => `${c.dateStr} ${c.periodName}（已由 ${c.existingBorrower || '其他教師'} 登記）`)
-              .join('\n');
+        if (conflicts.length > 0) {
+          const conflictText = conflicts
+            .map(c => `${c.dateStr} ${c.periodName}（已由 ${c.existingBorrower || '其他教師'} 登記）`)
+            .join('\n');
 
-            if (createdCount === 0) {
-              showAlertModal({
-                title: '時段已被搶先登記',
-                message: `「${targetVenue}」以下時段剛剛已被其他教師搶先借用，本次未新增紀錄：\n\n${conflictText}`,
-                isError: true
-              });
-              return;
-            }
-
+          if (createdCount === 0) {
             showAlertModal({
-              title: '部分時段登記成功（含衝突略過）',
-              message: `已完成「${targetVenue}」${createdCount} 個節次借用（借用人：${borrowerName}）。\n\n以下 ${conflicts.length} 個節次因已被搶先登記而自動略過：\n${conflictText}`,
-              isError: false
+              title: '時段已被搶先登記',
+              message: `「${targetVenue}」以下時段剛剛已被其他教師搶先借用，本次未新增紀錄：\n\n${conflictText}`,
+              isError: true
             });
             return;
           }
+
+          showAlertModal({
+            title: '部分時段登記成功（含衝突略過）',
+            message: `已完成「${targetVenue}」${createdCount} 個節次借用（借用人：${borrowerName}）。\n\n以下 ${conflicts.length} 個節次因已被搶先登記而自動略過：\n${conflictText}`,
+            isError: false
+          });
+          return;
         }
 
         showAlertModal({
           title: '登記成功',
-          message: `已完成「${targetVenue}」${newRecords.length} 個節次借用登記（借用人：${borrowerName}），選定節次已鎖定。`,
+          message: `已完成「${targetVenue}」${createdCount} 個節次借用登記（借用人：${borrowerName}），選定節次已鎖定。`,
           isError: false
         });
       } finally {
         state.isSubmitting = false;
         syncVenueOpenToggleUI();
-        if (confirmBtn && !confirmBtn.disabled) {
-          confirmBtn.textContent = '確定登記';
-        } else if (confirmBtn) {
+        if (confirmBtn) {
           confirmBtn.textContent = '確定登記';
         }
       }
     }
 
-    // ==================== 區間批次借用彈出視窗與執行邏輯 ====================
     function initBatchModalControls() {
       const yearSelect = document.getElementById('batchYearSelect');
       const startMonthSelect = document.getElementById('batchStartMonthSelect');
@@ -2948,15 +2906,12 @@
       if (!state.currentUser) return;
       const isAdmin = state.currentUser.role === 'admin';
 
-      if (!isAdmin) {
-        const stillOpen = await ensureFreshVenueOpenStateForUser({ force: true });
-        if (!stillOpen) {
-          return;
-        }
+      if (!isAdmin && !isVenueOpen(state.venue)) {
+        await enforceUserAccessibleVenue({ notifyIfClosed: true });
+        return;
       }
 
       const targetVenue = normalizeVenueName(state.venue);
-
       document.getElementById('batchModalVenueLabel').textContent = targetVenue;
 
       const adminSection = document.getElementById('batchAdminBorrowerSection');
@@ -3047,20 +3002,11 @@
     }
 
     async function executeBatchRangeBooking() {
-      if (state.batchSubmitting) return;
-      if (!state.currentUser) return;
+      if (state.batchSubmitting || !state.currentUser) return;
 
       const isAdmin = state.currentUser.role === 'admin';
       const targetVenue = normalizeVenueName(state.venue);
       const actorUsername = String(state.currentUser.username || '').trim();
-
-      if (!isAdmin) {
-        await syncAllFromGoogleSheet({ silent: true, checkClosedVenue: true });
-        if (!isVenueOpen(targetVenue)) {
-          closeBatchRangeModal();
-          return;
-        }
-      }
 
       let borrowerName = '';
       if (isAdmin) {
@@ -3077,54 +3023,27 @@
         borrowerName = String(state.currentUser.displayName || '').trim();
       }
 
-      const yearRaw = (document.getElementById('batchYearSelect')?.value || '').trim();
-      const startMonthRaw = (document.getElementById('batchStartMonthSelect')?.value || '').trim();
-      const startWeekRaw = (document.getElementById('batchStartWeekSelect')?.value || '').trim();
-      const endMonthRaw = (document.getElementById('batchEndMonthSelect')?.value || '').trim();
-      const endWeekRaw = (document.getElementById('batchEndWeekSelect')?.value || '').trim();
-
-      if (!yearRaw || !startMonthRaw || !endMonthRaw || !startWeekRaw || !endWeekRaw) {
-        await showAlertModal({
-          title: '區間欄位未完整',
-          message: '請確認年份、起始月份/週數與結束月份/週數皆已選擇。',
-          isError: true
-        });
-        return;
-      }
-
-      const yearVal = Number(yearRaw);
-      const startMonthVal = Number(startMonthRaw);
-      const startWeekVal = Number(startWeekRaw);
-      const endMonthVal = Number(endMonthRaw);
-      const endWeekVal = Number(endWeekRaw);
+      const yearVal = Number(document.getElementById('batchYearSelect')?.value || state.year);
+      const startMonthVal = Number(document.getElementById('batchStartMonthSelect')?.value || state.month);
+      const startWeekVal = Number(document.getElementById('batchStartWeekSelect')?.value || state.week);
+      const endMonthVal = Number(document.getElementById('batchEndMonthSelect')?.value || state.month);
+      const endWeekVal = Number(document.getElementById('batchEndWeekSelect')?.value || state.week);
 
       const rangeRes = computeWeekRangeDates(yearVal, startMonthVal, startWeekVal, endMonthVal, endWeekVal);
       if (!rangeRes.valid) {
-        await showAlertModal({
-          title: '區間設定無效',
-          message: rangeRes.message,
-          isError: true
-        });
+        await showAlertModal({ title: '區間設定無效', message: rangeRes.message, isError: true });
         return;
       }
 
       const selectedWeekdays = getSelectedBatchWeekdays();
       if (selectedWeekdays.length === 0) {
-        await showAlertModal({
-          title: '請選擇星期',
-          message: '請至少勾選一個星期（星期日至星期六）。',
-          isError: true
-        });
+        await showAlertModal({ title: '請選擇星期', message: '請至少勾選一個星期（星期日至星期六）。', isError: true });
         return;
       }
 
       const selectedPeriodIndexes = getSelectedBatchPeriodIndexes();
       if (selectedPeriodIndexes.length === 0) {
-        await showAlertModal({
-          title: '請選擇節次',
-          message: '請至少勾選一個節次（第一節至第八節）。',
-          isError: true
-        });
+        await showAlertModal({ title: '請選擇節次', message: '請至少勾選一個節次（第一節至第八節）。', isError: true });
         return;
       }
 
@@ -3136,14 +3055,6 @@
       }
 
       try {
-        await syncAllFromGoogleSheet({ silent: true });
-
-        if (!isAdmin && !isVenueOpen(targetVenue)) {
-          closeBatchRangeModal();
-          await enforceUserAccessibleVenue({ notifyIfClosed: true });
-          return;
-        }
-
         const venueLocks = getVenueWeekendLocks(targetVenue);
         const todayStr = getTodayDateStr();
         const filteredDates = rangeRes.dates.filter(d => selectedWeekdays.includes(d.weekdayKey));
@@ -3164,10 +3075,7 @@
 
           for (const pIdx of selectedPeriodIndexes) {
             const periodObj = PERIODS.find(p => p.index === pIdx);
-            if (!periodObj) {
-              otherReasons.push(`無效節次編號 ${pIdx}`);
-              continue;
-            }
+            if (!periodObj) continue;
 
             const compKey = buildBookingCompositeKey(targetVenue, day.dateStr, pIdx);
             if (seenInBatch.has(compKey)) {
@@ -3180,7 +3088,6 @@
               pastSkippedCount++;
               continue;
             }
-
             if (isWeekendLocked) {
               lockedSkippedCount++;
               continue;
@@ -3237,10 +3144,9 @@
           return;
         }
 
-        const batchPayload = {
+        const resJson = await sendMutationToBackend('batch_create', {
           venue: targetVenue,
           borrower: borrowerName,
-          createdBy: actorUsername,
           year: yearVal,
           startMonth: startMonthVal,
           startWeek: startWeekVal,
@@ -3249,26 +3155,23 @@
           weekdays: selectedWeekdays,
           periodIndexes: selectedPeriodIndexes,
           records: candidateRecords
-        };
+        });
 
-        const resJson = await sendMutationToBackend('batch_create', batchPayload);
-
-        let finalSuccessCount = candidateRecords.length;
+        let finalSuccessCount = 0;
         if (resJson && resJson.synced) {
           if (resJson.ok === false) {
             if (resJson.venueClosed && !isAdmin) {
               state.venueOpenByVenue[targetVenue] = false;
-              localStorage.setItem(STORAGE_KEYS.VENUE_OPEN_MAP, JSON.stringify(state.venueOpenByVenue));
+              persistPublicDisplayCache();
               closeBatchRangeModal();
               await enforceUserAccessibleVenue({ notifyIfClosed: true });
               return;
             }
             otherReasons.push(resJson.error || '後端回傳寫入失敗');
-            finalSuccessCount = 0;
           } else {
-            if (typeof resJson.createdCount === 'number') {
-              finalSuccessCount = resJson.createdCount;
-            }
+            finalSuccessCount = typeof resJson.createdCount === 'number'
+              ? resJson.createdCount
+              : candidateRecords.length;
             if (typeof resJson.bookedSkippedCount === 'number') {
               bookedSkippedCount += resJson.bookedSkippedCount;
             }
@@ -3280,9 +3183,25 @@
                 conflictDetails.push(`${c.dateStr} ${c.periodName}（已由 ${c.existingBorrower || '他人'} 借用）`);
               });
             }
+
+            const addedList = Array.isArray(resJson.createdRecords) && resJson.createdRecords.length > 0
+              ? resJson.createdRecords.map(normalizeBookingRecord)
+              : candidateRecords;
+
+            for (const rec of addedList) {
+              const key = buildBookingCompositeKey(rec.venue, rec.dateStr, rec.periodIndex);
+              if (!state.bookingLookup.has(key)) {
+                state.bookings.push(rec);
+                state.bookingLookup.set(key, rec);
+              }
+            }
+            state.sortedBookingsCache = null;
+            state.dataFingerprint = computeStateFingerprint();
+            persistPublicDisplayCache();
+            renderScheduleTable();
           }
-        } else if (resJson && !resJson.synced && resJson.mode !== 'local') {
-          otherReasons.push('雲端連線逾時或受限，已保留本機最新紀錄');
+        } else {
+          otherReasons.push((resJson && resJson.error) || '雲端連線逾時或受限，本次批次未寫入雲端');
         }
 
         if (conflictDetails.length > 0) {
@@ -3290,28 +3209,6 @@
           const moreSuffix = conflictDetails.length > 6 ? ` 等共 ${conflictDetails.length} 項` : '';
           otherReasons.push(`已被占用時段：${previewConflicts}${moreSuffix}`);
         }
-
-        if (resJson && Array.isArray(resJson.createdRecords)) {
-          for (const rec of resJson.createdRecords) {
-            const norm = normalizeBookingRecord(rec);
-            const key = buildBookingCompositeKey(norm.venue, norm.dateStr, norm.periodIndex);
-            if (!state.bookingLookup.has(key)) {
-              state.bookings.push(norm);
-              state.bookingLookup.set(key, norm);
-            }
-          }
-        } else if (finalSuccessCount > 0) {
-          for (const rec of candidateRecords) {
-            const key = buildBookingCompositeKey(rec.venue, rec.dateStr, rec.periodIndex);
-            if (!state.bookingLookup.has(key)) {
-              state.bookings.push(rec);
-              state.bookingLookup.set(key, rec);
-            }
-          }
-        }
-        state.sortedBookingsCache = null;
-        localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
-        renderScheduleTable();
 
         showBatchResultModal({
           title: finalSuccessCount > 0 ? '批次登記完成' : '無法完成批次登記',
@@ -3372,11 +3269,9 @@
     async function confirmBatchResultModal() {
       closeBatchResultModal();
       closeBatchRangeModal();
-      await syncAllFromGoogleSheet({ force: true, silent: true, checkClosedVenue: true });
       renderScheduleTable();
     }
 
-    // ==================== 從日期取消借用 ====================
     async function handleCancelFromDate() {
       if (state.isSubmitting) return;
 
@@ -3406,7 +3301,7 @@
           title: '查無可取消的借用紀錄',
           message: isAdmin
             ? `「${targetVenue}」於 ${targetDate} 所選節次沒有符合條件的借用紀錄。`
-            : `「${targetVenue}」於 ${targetDate} 所選節次沒有您本人借用且可取消的紀錄（無法取消他人借用時段）。`,
+            : `「${targetVenue}」於 ${targetDate} 所選節次沒有您本人借用且可取消的紀錄。`,
           isError: false
         });
         return;
@@ -3425,6 +3320,7 @@
       });
 
       if (!confirmed) return;
+      if (state.isSubmitting) return;
 
       state.isSubmitting = true;
       const cancelBtn = document.getElementById('cancelFromDateBtn');
@@ -3444,30 +3340,23 @@
         const backendRes = await sendMutationToBackend('cancel_from_date', {
           venue: targetVenue,
           targetDate,
-          periodScope,
-          actor: state.currentUser ? state.currentUser.username : '',
-          isAdmin,
-          removedCount: targetBookings.length
+          periodScope
         });
 
-        if (backendRes && backendRes.ok === false) {
+        if (!backendRes || backendRes.ok === false) {
           state.bookings = snapshotBookings;
-          localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
           rebuildBookingIndexes();
+          persistPublicDisplayCache();
           renderScheduleTable();
-          showAlertModal({
+          await showAlertModal({
             title: '取消借用失敗',
-            message: backendRes.error || '雲端取消未成功，已還原原本借用紀錄。',
+            message: (backendRes && backendRes.error) || '取消借用未成功，已還原原本借用紀錄。',
             isError: true
           });
           return;
         }
 
-        showAlertModal({
-          title: '已完成取消借用',
-          message: `已取消「${targetVenue}」${targetDate}（${periodLabel}）共 ${targetBookings.length} 筆借用紀錄。`,
-          isError: false
-        });
+        persistPublicDisplayCache();
       } finally {
         state.isSubmitting = false;
         if (cancelBtn) {
@@ -3477,11 +3366,11 @@
       }
     }
 
-    // ==================== 登記查詢視窗 ====================
-    const QUERY_INITIAL_RENDER_LIMIT = 200;
-
     function openQueryModal() {
+      const modal = document.getElementById('queryModal');
+      const loadingBanner = document.getElementById('queryLoadingBanner');
       const venueFilterEl = document.getElementById('queryVenueFilter');
+
       if (venueFilterEl) {
         const currentOption = venueFilterEl.querySelector('option[value="__CURRENT__"]');
         if (currentOption) {
@@ -3491,11 +3380,22 @@
           venueFilterEl.value = '__CURRENT__';
         }
       }
-      document.getElementById('queryFilterInput').value = '';
-      renderQueryTable();
-      const modal = document.getElementById('queryModal');
+
+      const filterInput = document.getElementById('queryFilterInput');
+      if (filterInput) filterInput.value = '';
+
+      state.queryVisibleCount = QUERY_PAGE_SIZE;
+      state.queryPageIndex = 0;
+      state.queryPaginationMode = 'load_more';
+
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      if (loadingBanner) loadingBanner.classList.remove('hidden');
+
+      requestAnimationFrame(() => {
+        renderQueryTable({ resetPage: true });
+        if (loadingBanner) loadingBanner.classList.add('hidden');
+      });
     }
 
     function closeQueryModal() {
@@ -3503,6 +3403,26 @@
       if (!modal) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+    }
+
+    function onQueryFilterChange() {
+      state.queryVisibleCount = QUERY_PAGE_SIZE;
+      state.queryPageIndex = 0;
+      renderQueryTable({ resetPage: true });
+    }
+
+    function loadMoreQueryRows() {
+      state.queryPaginationMode = 'load_more';
+      state.queryVisibleCount += QUERY_PAGE_SIZE;
+      renderQueryTable({ resetPage: false });
+    }
+
+    function stepQueryPage(delta) {
+      const filtered = getFilteredQueryBookings();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / QUERY_PAGE_SIZE));
+      state.queryPaginationMode = 'paged';
+      state.queryPageIndex = Math.min(totalPages - 1, Math.max(0, state.queryPageIndex + delta));
+      renderQueryTable({ resetPage: false });
     }
 
     function getFilteredQueryBookings() {
@@ -3528,12 +3448,8 @@
         }
 
         const itemVenue = normalizeVenueName(item.venue);
-        if (venueMode === '__CURRENT__' && itemVenue !== state.venue) {
-          return false;
-        }
-        if (venueMode !== '__ALL__' && venueMode !== '__CURRENT__' && itemVenue !== venueMode) {
-          return false;
-        }
+        if (venueMode === '__CURRENT__' && itemVenue !== state.venue) return false;
+        if (venueMode !== '__ALL__' && venueMode !== '__CURRENT__' && itemVenue !== venueMode) return false;
         if (!keyword) return true;
         return (
           itemVenue.toLowerCase().includes(keyword) ||
@@ -3544,7 +3460,7 @@
       });
     }
 
-    function buildQueryRowHtml(item, index) {
+    function buildQueryRowHtml(item, displayIndex) {
       const venueText = normalizeVenueName(item.venue);
       const canCancel = canUserCancelBooking(item);
       const actionCellHtml = canCancel
@@ -3559,7 +3475,7 @@
 
       return `
         <tr class="hover:bg-apple-bg/60 transition">
-          <td class="py-2.5 pr-3 font-medium text-apple-muted tabular-nums">${index + 1}</td>
+          <td class="py-2.5 pr-3 font-medium text-apple-muted tabular-nums">${displayIndex + 1}</td>
           <td class="py-2.5 px-3 font-medium text-apple-text">${escapeHtml(venueText)}</td>
           <td class="py-2.5 px-3 font-medium text-apple-text tabular-nums">${escapeHtml(item.dateStr)}</td>
           <td class="py-2.5 px-3 text-apple-text">${escapeHtml(item.periodName)}</td>
@@ -3569,11 +3485,21 @@
       `;
     }
 
-    function renderQueryTable() {
+    function renderQueryTable({ resetPage = false } = {}) {
       const tbody = document.getElementById('queryTableBody');
       const countBadge = document.getElementById('queryCountBadge');
-      const filtered = getFilteredQueryBookings();
+      const paginationBar = document.getElementById('queryPaginationBar');
+      const pageStatusEl = document.getElementById('queryPageStatusText');
+      const loadMoreBtn = document.getElementById('queryLoadMoreBtn');
+      const prevBtn = document.getElementById('queryPrevPageBtn');
+      const nextBtn = document.getElementById('queryNextPageBtn');
 
+      if (resetPage) {
+        state.queryVisibleCount = QUERY_PAGE_SIZE;
+        state.queryPageIndex = 0;
+      }
+
+      const filtered = getFilteredQueryBookings();
       countBadge.textContent = `共 ${filtered.length} 筆`;
 
       if (filtered.length === 0) {
@@ -3582,47 +3508,57 @@
             <td colspan="6" class="py-8 text-center text-apple-muted">目前查無符合的借用登記時段。</td>
           </tr>
         `;
+        if (paginationBar) paginationBar.classList.add('hidden');
         return;
       }
 
-      const initialSlice = filtered.slice(0, QUERY_INITIAL_RENDER_LIMIT);
-      tbody.innerHTML = initialSlice.map((item, idx) => buildQueryRowHtml(item, idx)).join('');
+      let sliceRows = [];
+      let startOffset = 0;
+      let totalPages = Math.max(1, Math.ceil(filtered.length / QUERY_PAGE_SIZE));
 
-      if (filtered.length > QUERY_INITIAL_RENDER_LIMIT) {
-        const remaining = filtered.length - QUERY_INITIAL_RENDER_LIMIT;
-        const loadMoreRow = document.createElement('tr');
-        loadMoreRow.id = 'queryLoadMoreRow';
-        loadMoreRow.innerHTML = `
-          <td colspan="6" class="py-3 text-center">
-            <button
-              type="button"
-              onclick="appendRemainingQueryRows()"
-              class="px-4 py-1.5 rounded-xl bg-apple-blue/10 hover:bg-apple-blue/20 text-apple-blue font-semibold text-xs transition"
-            >
-              顯示其餘 ${remaining} 筆紀錄
-            </button>
-          </td>
-        `;
-        tbody.appendChild(loadMoreRow);
+      if (state.queryPaginationMode === 'paged') {
+        state.queryPageIndex = Math.min(totalPages - 1, Math.max(0, state.queryPageIndex));
+        startOffset = state.queryPageIndex * QUERY_PAGE_SIZE;
+        sliceRows = filtered.slice(startOffset, startOffset + QUERY_PAGE_SIZE);
+      } else {
+        const limit = Math.min(filtered.length, Math.max(QUERY_PAGE_SIZE, state.queryVisibleCount));
+        sliceRows = filtered.slice(0, limit);
+      }
+
+      tbody.innerHTML = sliceRows
+        .map((item, idx) => buildQueryRowHtml(item, startOffset + idx))
+        .join('');
+
+      if (paginationBar) {
+        if (filtered.length > QUERY_PAGE_SIZE || state.queryPaginationMode === 'paged') {
+          paginationBar.classList.remove('hidden');
+          paginationBar.classList.add('flex');
+          if (state.queryPaginationMode === 'paged') {
+            if (pageStatusEl) {
+              pageStatusEl.textContent = `第 ${state.queryPageIndex + 1} / ${totalPages} 頁（本頁顯示 ${sliceRows.length} 筆，共 ${filtered.length} 筆）`;
+            }
+            if (loadMoreBtn) loadMoreBtn.classList.remove('hidden');
+            if (prevBtn) prevBtn.disabled = state.queryPageIndex <= 0;
+            if (nextBtn) nextBtn.disabled = state.queryPageIndex >= totalPages - 1;
+          } else {
+            const remaining = Math.max(0, filtered.length - sliceRows.length);
+            if (pageStatusEl) {
+              pageStatusEl.textContent = `已顯示 ${sliceRows.length} / ${filtered.length} 筆（剩餘 ${remaining} 筆）`;
+            }
+            if (loadMoreBtn) {
+              loadMoreBtn.classList.toggle('hidden', remaining <= 0);
+              loadMoreBtn.textContent = remaining > 0 ? `載入更多（+${Math.min(QUERY_PAGE_SIZE, remaining)} 筆）` : '已顯示全部';
+            }
+            if (prevBtn) prevBtn.disabled = true;
+            if (nextBtn) nextBtn.disabled = filtered.length <= QUERY_PAGE_SIZE;
+          }
+        } else {
+          paginationBar.classList.add('hidden');
+          paginationBar.classList.remove('flex');
+        }
       }
     }
 
-    function appendRemainingQueryRows() {
-      const tbody = document.getElementById('queryTableBody');
-      const loadMoreRow = document.getElementById('queryLoadMoreRow');
-      if (!tbody) return;
-
-      const filtered = getFilteredQueryBookings();
-      if (loadMoreRow) loadMoreRow.remove();
-
-      const restSlice = filtered.slice(QUERY_INITIAL_RENDER_LIMIT);
-      const fragmentHtml = restSlice
-        .map((item, offset) => buildQueryRowHtml(item, QUERY_INITIAL_RENDER_LIMIT + offset))
-        .join('');
-      tbody.insertAdjacentHTML('beforeend', fragmentHtml);
-    }
-
-    // ==================== 通用自訂彈窗 ====================
     function showAlertModal({ title, message, isConfirm = false, isError = false }) {
       return new Promise(resolve => {
         const modal = document.getElementById('alertModal');
